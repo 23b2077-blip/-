@@ -1,0 +1,4 @@
+repository "卒研/卒研@15668802853260@cloud"
+  path "/"
+    br "/main"
+    co "/main"
