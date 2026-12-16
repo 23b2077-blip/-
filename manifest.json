@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "ひだまりの庭",
+  "short_name": "ひだまりの庭",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbfaf3",
+  "theme_color": "#f7f6ec",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
