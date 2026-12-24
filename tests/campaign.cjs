@@ -14,10 +14,14 @@ async function run() {
       window.realFrame = requestAnimationFrame.bind(window);
       window.requestAnimationFrame = fn => { window.nextFrame = fn; return 1; };
     });
-    const ready = () => page.waitForFunction(
-      () => typeof activeGoal === 'function' && typeof nextFrame === 'function',
-      null, { polling:50, timeout:5000 }
-    );
+    const ready = async () => {
+      await page.waitForFunction(()=>typeof canChoose==='boolean' && (hasSave||canChoose),null,{polling:50});
+      await page.evaluate(()=>{ $('title-tap').click(); $('begin').click(); });
+      await page.waitForFunction(
+        () => typeof activeGoal === 'function' && typeof nextFrame === 'function',
+        null, { polling:50, timeout:5000 }
+      );
+    };
     // Serve a closed set of game assets in memory under a Pages-style subpath.
     await page.route('**/*', route => {
       const file = path.basename(new URL(route.request().url()).pathname);
@@ -64,6 +68,7 @@ async function run() {
     assert.ok(result.finished && result.first <= 30 && result.first > 0);
     assert.equal(result.relics,9);
     const seconds = result.chapters.map(c => c.duration);
+    assert.deepEqual(seconds,[122.5,238.5,376,434.5,494.5,544.5,572,614.5,673]);
     assert.ok(seconds[0] <= 180 && Math.abs(seconds[1]-240) <= 20 && Math.abs(seconds[5]-540) <= 25);
     assert.ok(seconds[2]<seconds[3] && seconds[3]<seconds[4] && seconds[6]<seconds[7] && seconds[7]<seconds[8]);
 
@@ -92,9 +97,15 @@ async function run() {
     const restored = await page.evaluate(() => [powerLevel(), state.collection.draws, state.collection.pity, state.journey.ending]);
     assert.deepEqual(restored,[9,10,0,false]);
     if(process.env.CHECK_FPS){
+      // A real tap grants audio permission after the accelerated section.
+      await page.touchscreen.tap(12,12);
+      await page.waitForFunction(()=>audio?.state==='running',null,{polling:50});
+
       for(const snapshot of samples){
         const fps=await page.evaluate(async raw=>{
           state=normalize(JSON.parse(raw));
+          state.ambience=true;
+          syncVolume();sound('buy');
           slow=0;last=performance.now();clearGuide();showTab('shop');
           return new Promise(resolve=>{
             let start, count=0;

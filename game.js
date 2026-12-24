@@ -388,7 +388,7 @@ function newStore(id) {
     queue:[],tasks:[],arrival:.7,delivery:0,serial:0};
 }
 function fresh(stars=0) {
-  return {v:1,book:[],ambience:false,haptic:true,light:false,collection:newCollection(),volume:CAMPAIGN.defaultVolume,journey:{claimed:0,done:[],regions:0,tutorial:0,ending:false},money:stars*TUNING.starCapital,total:0,lifetime:0,orders:0,stars,rounds:0,menu:FOOD.map((_,i)=>i===0),
+  return {v:1,paws:0,streetVolume:CAMPAIGN.defaultVolume,book:[],ambience:false,haptic:true,light:false,collection:newCollection(),volume:CAMPAIGN.defaultVolume,journey:{claimed:0,done:[],regions:0,tutorial:0,ending:false},money:stars*TUNING.starCapital,total:0,lifetime:0,orders:0,stars,rounds:0,menu:FOOD.map((_,i)=>i===0),
     mastery:FOOD.map(()=>0),medals:[],stores:[newStore(0)],elapsed:0,stamp:Date.now(),pending:{money:0,time:0,orders:0,dish:0},
     recent:[],peak:0,mute:false,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches,selected:0};
 }
@@ -397,6 +397,9 @@ function normalize(raw) {
   if(!raw || raw.v!==1 || !Array.isArray(raw.stores) || !raw.stores.length) throw Error('save');
   const out=fresh();
   for(const key of ['money','total','lifetime','orders','stars','rounds','elapsed','peak']) out[key]=num(raw[key],key==='stars'?1e9:LIMIT);
+  // 旧版の全体ミュートを引き継ぎ、移行時に環境音が急に鳴らないようにする。
+  out.streetVolume=typeof raw.streetVolume==='number'?num(raw.streetVolume,1):raw.mute?0:out.volume;
+  out.paws=whole(raw.paws,99999);
   out.ambience=raw.ambience===true;
   if(Array.isArray(raw.book)) out.book=raw.book.slice(-60).filter(r=>Array.isArray(r)&&typeof r[0]==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r[0])).map(([d,v])=>[d,num(v)]);
   out.stars=Math.floor(out.stars);
@@ -454,8 +457,9 @@ function normalize(raw) {
   out.collection=readCollection(raw.collection,journey.claimed,out.medals.length);
   return out;
 }
+let started=false,hasSave=false;
 let state=fresh(), storageOK=true;
-try{const saved=localStorage.getItem(KEY);if(saved) state=normalize(JSON.parse(saved));}catch{storageOK=false;}
+try{const saved=localStorage.getItem(KEY);if(saved){state=normalize(JSON.parse(saved));hasSave=true;}}catch{storageOK=false;}
 let tab='shop', visual=new Map(), currentRate=0, toastTimer, audio, running=0, wall=state.stamp, last=performance.now(), accumulator=0, uiAt=-Infinity, savedAt=last, displayed=state.money;
 let dirty=true, screenFlash=0, zoomBurst=0, particles=[], coins=[], slow=0, simSilent=false, offlineTally=null, births=new Map();
 const W=440,H=358;
@@ -507,6 +511,7 @@ function salePrice(store,id) {
     (1+rep(store)*.012+quality)*(1.22**store.grade)*(favorite(store,id)?1.18*factor("favorite"):1)*mult()*relicPrice(store,id));
 }
 function save() {
+  if(!started)return;
   state.stamp=wall;
   try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true;}catch{storageOK=false;}
 }
@@ -515,25 +520,30 @@ function notify(message) {
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2450);
 }
 const lastCue = new Map();
-let masterGain, saleCombo = 0, fanfareUntil = 0;
+let masterGain, streetGain, saleCombo = 0, fanfareUntil = 0;
 
 function syncVolume() {
   if (!masterGain) return;
   syncStreet();
+  streetGain.gain.cancelScheduledValues(audio.currentTime);
+  streetGain.gain.setTargetAtTime(street?state.streetVolume:0,audio.currentTime,.03);
   const volume = state.mute || document.hidden ? 0 : state.volume;
   masterGain.gain.setTargetAtTime(volume, audio.currentTime, .009);
 }
 function unlockAudio() {
-  if (state.mute || !state.volume || simSilent || document.hidden) return;
+  if (simSilent || document.hidden) return;
   const Audio = window.AudioContext || window.webkitAudioContext;
   if (!Audio) return;
   try {
     if (!audio || audio.state === 'closed') {
       audio = new Audio();
       masterGain = audio.createGain();
-      masterGain.gain.value = state.volume;
+      streetGain=audio.createGain();
+      streetGain.connect(audio.destination);
+      streetGain.gain.value=0;
+      masterGain.gain.value = state.mute?0:state.volume;
       masterGain.connect(audio.destination);
-      syncStreet();
+      syncVolume();
       lastCue.clear();
       fanfareUntil = 0;
     }
@@ -544,7 +554,12 @@ function unlockAudio() {
 for (const event of ['pointerdown','touchend','keydown']) {
   window.addEventListener(event, unlockAudio, {capture:true, passive:true});
 }
-document.addEventListener('visibilitychange', syncVolume);
+document.addEventListener('visibilitychange',()=>{
+  if(!audio)return;
+  syncVolume();
+  if(document.hidden)audio.suspend().catch(()=>{});
+  else unlockAudio();
+});
 
 // 打撃音の共鳴。周波数、余韻、各振動モードの比率。
 const materials={
@@ -553,8 +568,9 @@ const materials={
   bell:[1019,.84,[1,1.48,2.63,4.21]], glass:[1721,1.54,[1,1.36,2.7]],
   pluck:[369,.52,[1,2.014,3.06,4.12,5.27]]
 };
-function strike(type,start,level,scale=1){
-  const [base,tail,modes]=materials[type];
+function strike(type,start,level,scale=1,bus=masterGain){
+  const [base,tail,partials]=materials[type];
+  const modes=state.light?partials.slice(0,2):partials;
   modes.forEach((ratio,i)=>{
     const source=audio.createOscillator(), gain=audio.createGain();
     const f=base*scale*ratio,end=start+tail/(1+.34*i);
@@ -563,7 +579,7 @@ function strike(type,start,level,scale=1){
     gain.gain.setValueAtTime(0,start);
     gain.gain.linearRampToValueAtTime(level/(1+i*1.4),start+.002);
     gain.gain.exponentialRampToValueAtTime(.00001,end);
-    source.connect(gain).connect(masterGain);source.start(start);source.stop(end+.01);
+    source.connect(gain).connect(bus);source.start(start);source.stop(end+.01);
   });
 }
 function sound(kind){
@@ -571,6 +587,17 @@ function sound(kind){
   const now=audio.currentTime,gap=now-(lastCue.get(kind)??-Infinity);
   if(gap<.095)return;
   lastCue.set(kind,now);
+  if(street){
+    streetGain.gain.cancelScheduledValues(now);
+    streetGain.gain.setTargetAtTime(state.streetVolume*.42,now,.025);
+    streetGain.gain.setTargetAtTime(state.streetVolume,now+.2,.12);
+  }
+  if(kind==='door'){
+    // 戸車のがたつきと、框の当たる音。
+    for(const t of [0,.047,.113,.142,.24])strike('block',now+t,.029,.49+t*.21);
+    strike('clack',now+.31,.041,.63);
+    return;
+  }
   if(['chapter','flagship','ending'].includes(kind)){
     fanfareUntil=now+.8;strike('drum',now,.17);strike('bell',now+.14,.056);
     strike('glass',now+.19,.023);return;
@@ -587,10 +614,12 @@ function sound(kind){
 // Two gently varying bands of filtered noise, no recorded voices.
 let street;
 function syncStreet(){
-  const enabled=state.ambience&&!state.mute&&state.volume&&!document.hidden;
-  if(street&&(!enabled||street.context!==audio)){street.stop();street=null;}
+  const enabled=state.ambience&&state.streetVolume&&!document.hidden;
+  if(street&&(!enabled||street.context!==audio)){
+    street.stop();street.disconnect();street=null;
+  }
   if(!enabled||street||!masterGain)return;
-  const bed=audio.createBuffer(1,audio.sampleRate*7,audio.sampleRate),samples=bed.getChannelData(0);
+  const bed=audio.createBuffer(1,16000*7,16000),samples=bed.getChannelData(0);
   for(let i=0;i<samples.length;i++){
     const t=i/samples.length*Math.PI*2;
     samples[i]=(Math.random()-.5)*(.16+.04*Math.sin(t*3)+.025*Math.cos(t*17));
@@ -598,11 +627,11 @@ function syncStreet(){
   street=audio.createBufferSource();street.buffer=bed;street.loop=true;
   for(const freq of [420,873]){
     const band=audio.createBiquadFilter();band.type='bandpass';band.Q.value=3;band.frequency.value=freq;
-    street.connect(band).connect(masterGain);
+    street.connect(band).connect(streetGain);
   }
   street.start();
 }
-setInterval(()=>{if(street&&audio.state==='running'&&!document.hidden)strike('glass',audio.currentTime,.012);},16700);
+setInterval(()=>{if(street&&audio.state==='running'&&!document.hidden&&!state.light)strike('glass',audio.currentTime,.012,1,streetGain);},16700);
 function credit(value, live=true) {
   if(!(value>0)) return;
   state.money=Math.min(LIMIT,state.money+value); state.total=Math.min(LIMIT,state.total+value);state.lifetime=Math.min(LIMIT,state.lifetime+value);
@@ -1040,9 +1069,7 @@ function flagshipLights(store,time,dark) {
   if(dark>.02){
     ctx.globalAlpha=dark;
     for(const x of [120,220,320]){
-      const glow=ctx.createRadialGradient(x,66,4,x,66,63);
-      glow.addColorStop(0,'#ffe491');glow.addColorStop(1,'#ffb92800');
-      oval(x,66,63,63,glow);
+      oval(x,66,43,43,'#ffdf8766');oval(x,66,24,24,'#ffdf8799');
     }
     ctx.globalAlpha=1;
   }
@@ -1246,6 +1273,11 @@ function person(x,y,time,seed,color,worker,job,rank=1,scale=1,moving=false,level
   rr(-5.5,-3,11,9,4,color);
   if(worker&&(rank>1||level>=2)) rr(-3.4,-1.5,6.8,6,2,veteran?'#ffc84d':'#fff2d5');
   if(worker) rr(-3.5,-1,7,1.4,.7,veteran?'#e98533':'#ba422d');
+  if(worker){
+    rr(-3,1,6,4,1,['#184b57','#bf4834','#658451'][seed%3]);
+    if(seed%2)oval(-4,-12,3,3,hair);
+    else rr(4,-4,3,5,1,'#ffe7aa');
+  }
   const stir=job===0&&!state.quiet?Math.sin(time*8*energy)*2:0;
   oval(-5.2,step*.6,2.1,2.1,skin);oval(5.1,-step*.6+stir,2.1,2.1,skin);
   oval(0,-6.8,5.6,5.9,hair);oval(0,-5.5,4.6,4.5,skin);
@@ -1337,6 +1369,102 @@ function sprite(markup){
   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(markup);
   return img;
 }
+// ひるまち商店街の版画。顔や道具を重ね、描画用の画像は一度だけ作る。
+const cast=['ハル','ひなた','ソラ','ムギ'];
+const voices=['あったかいうちに、どうぞ','にゃふ','今日も、おひさんの席あいてる？','うちの焼きたても負けへんよ'];
+const sunBowl=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" aria-hidden="true">
+ <path d="M11 41Q14 12 40 13Q65 13 69 42" fill="#bf4834"/>
+ <path d="M4 42Q42 40 76 42Q71 67 40 68Q11 67 4 42M28 67h24v6H28" fill="#184b57"/>
+ <path d="M34 37c-12-10 9-13-1-24M47 35c-9-7 7-10 0-19M12 48q29 4 56-1" stroke="#fffae9" stroke-linecap="round" stroke-width="4" fill="none"/>
+ <path d="M7 31l-5-2M16 17l-4-5M40 7V2M62 16l5-6M73 29l5-2" stroke="#bf4834" stroke-width="4" stroke-linecap="round"/></svg>`;
+const lettering=`<svg viewBox="0 0 328 64" role="img" aria-label="ひるまち食堂" fill="none" stroke="currentColor" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M5 20Q12 21 20 15C-5 58 49 70 39 13Q41 22 49 28"/>
+ <path d="M65 14L88 11 60 37C82 19 106 31 95 46C86 58 64 54 69 45Q75 37 85 52"/>
+ <path d="M114 17L149 15M117 29L147 27M132 7L134 44C135 59 110 53 117 43Q126 36 151 49"/>
+ <path d="M164 20L198 16M179 7L171 37C201 18 219 55 179 53"/>
+ <path stroke-width="4.4" d="M212 21Q224 17 237 5Q246 13 261 19M236 15V21M222 53L223 22 251 21 250 38H223M223 30H250M215 56L235 51M236 38Q242 50 260 54M246 46L256 39"/>
+ <path stroke-width="4.6" d="M276 8L280 13M294 5V16M312 8L307 14M270 25L271 17 318 16 319 24M281 24L307 23 306 34 282 35ZM294 35V54M277 44L312 43M270 55L321 54"/></svg>`;
+$('brand').innerHTML=sunBowl+lettering;
+function character(id,mood=0,pose='rest'){
+  const ink='#482e27',red='#bf4834',blue='#184b57',white='#fffae9',leaf='#658451';
+  const cat=id===1,skin=cat?white:['#ffd1a0','', '#edac76','#ffce98'][id];
+  const eyes=['M34 47v3M66 47v3','M29 49q5-9 10 0m22 0q5-9 10 0','M30 41l7-3m26 0 6 3','M29 48q5 5 10 0m22 0q5 5 10 0'];
+  const mouths=['M45 55q5 5 10 0','M43 54q7 14 14 0Z','M46 57a4 5 0 1 0 8 0a4 5 0 1 0-8 0','M47 56h6'];
+  const hat=[
+    `<path fill="${ink}" d="M36 18C19 0 64 -5 59 16Q90 15 84 50L72 40Q46 42 36 30Q32 40 16 46Q11 15 36 18"/><path fill="${red}" d="M15 38Q21 9 54 15Q76 15 84 36Q56 16 15 38M77 25Q92 3 96 16L83 29L95 37Q88 42 77 31"/><path stroke="${white}" d="M35 23l1 1m9-3 1 1m9-2 1 1"/>`,
+    `<path fill="${red}" stroke="none" d="M18 39L22 10 39 26 63 24Q58 35 45 34L39 44 30 37ZM66 23L80 10 82 38Z"/><path fill="none" d="M17 39L21 10 39 23M65 22L80 9 83 39M11 49l12 2m-13 7 13-3m54-4 13-3m-13 7 12 3"/>`,
+    `<path fill="${ink}" d="M16 48Q23 47 31 32L38 39 44 32 55 39 60 32 83 45Q78 5 38 15Q15 21 16 48"/><path fill="${leaf}" d="M16 32Q21 8 49 9Q76 9 81 32L92 35Q78 41 16 32"/><path fill="none" d="M48 7v4m-11 44h1m-5 2h1m29-3h1m4 2h1"/>`,
+    `<path fill="${white}" d="M23 33L20 26C-1 9 29 4 34 11Q48-6 62 10Q87 4 85 20L77 34Z"/><path d="M24 26L76 27M41 25L39 20M59 26L61 19M44 48h12"/><g fill="none"><circle cx="34" cy="48" r="10"/><circle cx="66" cy="48" r="10"/></g>`
+  ];
+  const hands={
+    rest:'<path fill="#fff6d4" d="M38 75h23l-2 14H40Z"/><path d="M39 80h21" stroke="#658451"/>',
+    cook:'<path fill="#ffe7aa" d="M38 86L16 69C-5 72 1 46 13 53Q23 58 20 65L41 81Z"/><path fill="#bf4834" d="M47 82h41Q83 98 57 94Z"/>',
+    serve:'<path stroke-width="5" d="M36 91L96 86"/><path fill="#fffae9" d="M48 74Q60 56 81 70L85 76Z"/><path fill="#bf4834" d="M44 73L87 71Q83 92 55 87Z"/>'
+  };
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 106" width="200" height="212" aria-hidden="true">
+  <g stroke="${ink}" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8">
+  ${cat?'<path fill="none" stroke-width="12" d="M64 92Q96 97 93 66"/><path fill="none" stroke="#bf4834" stroke-width="7" d="M64 92Q96 97 93 66"/>':'<path stroke-width="9" d="M36 93v7M64 93v7"/>'}
+  <path fill="${[blue,white,leaf,red][id]}" d="M22 93Q21 53 51 56Q80 55 78 93Q48 101 22 93Z"/>
+  <path fill="${id===2?red:leaf}" d="${id===2?'M26 68L72 94 76 84 32 62Z':'M26 63L75 61 67 70 47 73 30 69Z'}"/>
+  <circle cx="49" cy="73" r="5" fill="#ffe7aa"/>
+  <path fill="${skin}" d="M16 43C15 12 78 6 84 43Q91 67 51 67Q9 68 16 43Z"/>
+  <g fill="#e27f60" stroke="none"><ellipse cx="27" cy="55" rx="6" ry="3"/><ellipse cx="73" cy="54" rx="6" ry="3"/></g>
+  <path d="${eyes[mood]}" stroke-width="4" fill="none"/>${mood===2?'<circle cx="34" cy="48" r="4"/><circle cx="66" cy="48" r="4"/>':''}
+  <path fill="${mood===1?red:'none'}" d="${cat&&mood===0?'M43 55q4 5 7-1 3 6 7 1M48 52h4':mouths[mood]}"/>
+  <g transform="translate(.7 -.6)">${hat[id]}</g>${id===0?hands[pose]:''}
+  <g fill="${skin}"><ellipse cx="${cat?35:30}" cy="${cat?95:82}" rx="9" ry="6"/><ellipse cx="${cat?64:70}" cy="${cat?95:81}" rx="9" ry="6"/></g>
+  </g></svg>`;
+}
+// Pre-render each small figure once, including the variants used when zoomed.
+function figure(markup){
+  const img=sprite(markup),tile=document.createElement('canvas');
+  tile.width=140;tile.height=148;
+  img.onload=()=>{tile.getContext('2d').drawImage(img,0,0,140,148);};
+  return tile;
+}
+const portraits=cast.map((_,id)=>[0,1,2,3].map(m=>figure(character(id,m))));
+const kitchenHands=[figure(character(0,0,'cook')),figure(character(0,1,'serve'))];
+function dayPart(){
+  const t=state.elapsed/TUNING.daySeconds%1;
+  return isNight()?'night':t>.33&&t<.48?'dusk':'day';
+}
+let catX=95,catY=254,petUntil=0;
+function drawCat(time){
+  const pat=time<petUntil;
+  if(!pat){
+    catX=state.quiet?95:127+63*Math.sin(time*.39);
+    catY=state.quiet?254:261+7*Math.cos(time*.78)+1.8*Math.sin(time*10);
+  }
+  const frame=portraits[1][pat?1:isNight()?3:0];
+
+  oval(catX,catY+16,17,4,'#482e2744');
+  ctx.drawImage(frame,catX-20,catY-22,40,42);
+  if(pat)text('にゃふ',catX,catY-23,13,'#742a1e');
+}
+function petCat(){
+  const time=performance.now()/1000;
+  if(time<petUntil)return;
+  petUntil=time+1.7;
+  sound('tap');
+  if(Math.random()<.32){
+    state.paws=Math.min(99999,state.paws+1);
+    notify('ひなたの肉球印、帳場にぺたり。計'+state.paws+'個');
+    save();
+  }else notify('ひなた「にゃふ。ごろごろ…」');
+}
+function roomSketch(room){
+  const details={
+    shop:'<path d="M6 31h71M22 31Q21 8 41 7Q63 9 65 31M42 2v5M15 14l-6-5M68 15l7-7"/>',
+    staff:'<path d="M3 34h82M9 15h21l-3 18H12ZM31 19q14 4-1 9M15 11q-4-4 0-8M52 33V7h27v26M66 7v26M52 20h27"/>',
+    equipment:'<path d="M4 3H82M18 3v15a7 7 0 1 0 1 0M41 3v11h-6v16h13V14h-7M66 3v11a9 9 0 1 0 1 0"/>',
+    menu:'<path d="M4 33h80M8 20h31q-12 25-31 0M46 25h31q-8 16-31 0M46 18h31l-3 7M52 4v6m12-6v6M4 15h33"/>',
+    city:'<path d="M3 32V20L22 6l20 14v12M42 19L59 4l23 17v12M2 21l80-1M12 26h6m9 0h6m19 0h6m9 0h6"/>',
+    records:'<path d="M5 6h55v26H5ZM5 17h55M18 6v26M32 6v26M46 6v26M69 33l9-28 4 3-10 26Z"/><path stroke-width="6" d="M17 12h2m11 10h3m11-10h3M17 24h2m26 3h3"/>'
+  };
+  return '<svg viewBox="0 0 88 38" aria-hidden="true" stroke="currentColor" fill="none" stroke-linecap="round" stroke-width="2.4">'+details[room]+'</svg>';
+}
+for(const panel of document.querySelectorAll('.panel'))panel.querySelector('h2').insertAdjacentHTML('afterend',roomSketch(panel.id));
+
 const plates=FOOD.map((_,i)=>sprite(foodArt(i)));
 const smile=sprite('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="40" viewBox="0 0 24 20"><ellipse cx="12" cy="10" rx="11" ry="9" fill="#ffd39c"/><path d="M5 9q2-4 4-.6m6 0q2-4 4 .5M8 12q4 6 8-.5" fill="none" stroke-linecap="round" stroke="#633e2d" stroke-width="1.6"/><g fill="#ff9371"><circle cx="5" cy="13" r="2"/><circle cx="19" cy="13" r="2"/></g></svg>');
 function plate(i,x,y,w){
@@ -1452,7 +1580,16 @@ function drawActors(store,time,dt) {
   const actorScale=roster.length<=5?1.46:roster.length<=10?1.24:1;
   for(const a of roster){
     const {p,seed,color,worker,job,rank,key,guest}=a;
-    person(p.x,p.y,time,seed,color,worker,job,rank,actorScale*birthScale(key,time),p.moving,a.level);
+    const lead=worker&&seed===3;
+    const familiar=guest&&guest.id%6<2;
+    const portrait=lead?(kitchenHands[job]||portraits[0][isNight()&&!p.moving?3:job===2?1:0]):
+      familiar?portraits[2+guest.id%6][guest.stage==='eat'?1:guest.stage==='order'?2:isNight()?3:0]:null;
+    if(portrait){
+      const size=actorScale*(lead?32:23);
+      const bob=state.quiet?0:Math.sin(time*(p.moving||job===0?11:3))*(p.moving?2:1);
+      oval(p.x,p.y+6,size*.38,3,'#482e2740');
+      ctx.drawImage(portrait,p.x-size/2,p.y+8-size+bob,size,size);
+    }else person(p.x,p.y,time,seed,color,worker,job,rank,actorScale*birthScale(key,time),p.moving,a.level);
     if(guest&&['order','bill'].includes(guest.stage)){
       const y=p.y-21*actorScale+(state.quiet?0:Math.sin(time*3+seed)*1.1);
       ctx.save();ctx.translate(p.x,y);ctx.scale(actorScale,actorScale);
@@ -1604,17 +1741,16 @@ function renderMap(now,dt) {
   const pulse=state.quiet?0:Math.sin(Math.PI*zoomBurst/.85)*.023;
   ctx.save();ctx.translate(W/2+camera.x,H/2+camera.y);ctx.scale(camera.scale+pulse,camera.scale+pulse);ctx.translate(-W/2,-H/2);
   if(tab==='city') drawCity(time);
-  else {pavement(time);floorPlan(selected(),time);drawActors(selected(),time,dt);mealScene(selected(),time);}
+  else {pavement(time);floorPlan(selected(),time);drawActors(selected(),time,dt);mealScene(selected(),time);drawCat(time);}
   const cycle=(state.elapsed/TUNING.daySeconds)%1;
   const dark=clamp((Math.sin((cycle-.41)*2*Math.PI)+.1)*.38,0,.39);
   if(dark>.02){
-    ctx.globalAlpha=dark;ctx.fillStyle='#233e50';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
+    ctx.globalAlpha=dark;ctx.fillStyle='#143946';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
     const grade=selected().grade;
     const x=grade?88-grade*4:109, y=grade?132-grade*3:134;
     const lights=tab==='city'?state.stores.map(s=>AREAS[s.id].point):[[48,210],[391,210],[x,y],[W-x,y],[220,y-36]];
     for(const [x,y] of lights){
-      const glow=ctx.createRadialGradient(x,y,0,x,y,30);glow.addColorStop(0,'#ffd99599');glow.addColorStop(1,'#ffd99500');
-      ctx.globalAlpha=dark*2.2;oval(x,y,30,26,glow);ctx.globalAlpha=1;
+      ctx.globalAlpha=dark;oval(x,y,29,26,'#ffdc8455');oval(x,y,17,16,'#ffd77188');oval(x,y,5,7,'#fff3a8');ctx.globalAlpha=1;
     }
   }
   const dusk=Math.max(0,1-Math.abs(cycle-.41)*9);
@@ -1674,9 +1810,10 @@ canvas.addEventListener('pointermove',event=>{
   constrainMap();
 });
 function endPointer(event) {
-  if(event.type==='pointerup'&&pointers.size===1&&!mapMoved&&tab==='city'){
+  if(event.type==='pointerup'&&pointers.size===1&&!mapMoved){
     const point=mapPoint(event).map((v,i)=>(v-(i?H:W)/2-(i?camera.y:camera.x))/camera.scale+(i?H:W)/2);
-    const store=state.stores.find(s=>{const p=AREAS[s.id].point;return Math.abs(p[0]-point[0])<43&&Math.abs(p[1]-point[1])<32;});
+    if(tab==='shop'&&Math.hypot(point[0]-catX,point[1]-catY)<Math.max(38,26*W/canvas.clientWidth)/camera.scale)petCat();
+    const store=tab==='city'&&state.stores.find(s=>{const p=AREAS[s.id].point;return Math.abs(p[0]-point[0])<43&&Math.abs(p[1]-point[1])<32;});
     if(store) chooseStore(store.id);
   }
   pointers.delete(event.pointerId);pinch=null;
@@ -2665,7 +2802,15 @@ function showPages(){
   }));
 }
 const introductions=['朝に強い「一番だし、任せてね」','気配り上手「お茶、おかわりいかが？」','几帳面「小銭はそろえておくね」','目利き「今朝の野菜、ええ色やね」','きれい好き「床までぴかぴかや」'];
-const regulars=['早起きのフミさん「朝はやっぱりここやね」','食いしん坊の健くん「大盛り、いける？」','のんびり屋の春さん「この席、落ち着くわぁ」'];
+let speaker=2;
+function conversation(){
+  const mood=isNight()?3:Math.floor(state.elapsed/9)%3;
+  const key=speaker+'-'+mood;
+  if($('regular').dataset.line===key)return;
+  $('regular').dataset.line=key;
+  $('regular').innerHTML=character(speaker,mood)+'<span>'+cast[speaker]+'「'+voices[speaker]+'」</span>';
+}
+$('regular').onclick=()=>{speaker=(speaker+1)%4;conversation();};
 const tasting=['炊きたてを、ふんわり。','鉄板の端の、おこげが自慢。','玉ねぎがとろけるまで。','最後のひと口まで熱々。','朝いちばんの魚を握ったよ。','じゅわっと、肉汁たっぷり。','小鉢にも海の幸を少しずつ。','商店街のおいしいとこ取り。','今夜はとっておきの器で。'];
 function renderWorkers(store,role,roster) {
   const team=store.staff[role];
@@ -2763,8 +2908,9 @@ function renderUI() {
   incomeWindow();badges(store,cash);
   if(tab==='equipment')EQUIPMENT.forEach((e,i)=>put($('marks').children[i],e.name+' ×'+store.equipment[i]));
   put($('map-name'),tab==='city'?'ひるまち全域':AREAS[store.id].name);
-  const night=isNight();
-  put($('clock'),night?'夜ふけ':state.elapsed/TUNING.daySeconds%1>.33&&state.elapsed/TUNING.daySeconds%1<.48?'夕暮れ':'お昼');
+  const light=dayPart();
+  if(document.body.dataset.light!==light)document.body.dataset.light=light;
+  put($('clock'),{day:'お昼',dusk:'夕暮れ',night:'夜ふけ'}[light]);
   put($('map-caption'),tab==='city'?state.stores.length+' 店舗が営業中':GRADES[store.grade][0]+' · '+AREAS[store.id].type);
   if(tab==='city') $('map-detail').innerHTML=svg('star')+format(state.stars);
   else put($('map-detail'),menu.name);
@@ -2772,7 +2918,7 @@ function renderUI() {
     const pending=store.queue.find(t=>t.stage==='order'), candidate=jobTarget(store,0);
     const listed=FOOD[(candidate||pending)?.dish??store.menu];
     const bill=jobTarget(store,2), ready=jobTarget(store,1);
-    put($('regular'),regulars[Math.floor(state.elapsed/18)%regulars.length]);
+    conversation();
     put($('stock-summary'),STOCK[menu.ingredient][0]+' '+store.stock[menu.ingredient]+' / '+capacity(store));
     put($('cook-label'),owner?.role===0?'調理中…':'調理する');
     put($('cook-detail'),owner?.role===0?FOOD[store.queue.find(t=>t.id===owner.id)?.dish||0].name+' · '+Math.max(1,Math.ceil(owner.rem))+'秒':candidate?listed.name+' · 約'+Math.ceil(taskTime(store,0,candidate.dish,true))+'秒':pending&&store.stock[listed.ingredient]<listed.units?'食材の搬入を待つ':'ご注文待ちやね');
@@ -2844,6 +2990,7 @@ function renderUI() {
   if(tab==='records'){
     put($('achievement-count'),'実績 '+state.medals.length+' / '+medals.length);
     put($('record-summary'),['累計売上　'+format(state.lifetime)+' コイン','販売数　'+format(state.orders)+' 食','最高売上　'+format(state.peak)+' / 秒','暖簾分け　'+format(state.rounds)+' 回'].join('\n'));
+    put($('paws'),'ひなたの肉球印　'+state.paws+' 個');
     showPages();
     put($('book'),state.book.length?'日々の売上（入金日）\n'+state.book.slice().reverse().map(([d,v])=>d+'　　 '+format(v)+' コイン').join('\n'):'次の売上から、ここに日付も記しとくね。');
     $('record-summary').className='info-card';
@@ -2878,8 +3025,8 @@ for(const id of ['light','haptic']) $(id).onclick=()=>{
   state[id]=!state[id];settingsUI();resizeMap();save();
 };
 $('ambience').onclick=()=>{
-  state.ambience=!state.ambience;unlockAudio();syncStreet();settingsUI();save();
-  if(street)strike('glass',audio.currentTime,.019);
+  state.ambience=!state.ambience;unlockAudio();syncVolume();settingsUI();save();
+  if(street)strike('glass',audio.currentTime,.019,1,streetGain);
 };
 function settingsUI() {
   put($('ambience'),'商店街の音 · '+(state.ambience?'オン':'オフ'));
@@ -2887,6 +3034,8 @@ function settingsUI() {
   put($('haptic'),'振動 · '+(state.haptic?'オン':'オフ'));
   put($('effects'),'演出 · '+(state.quiet?'ひかえめ':'ふつう'));
   put($('sound'),'効果音 · '+(state.mute?'オフ':'オン'));
+  $('street-volume').value=Math.round(state.streetVolume*100);
+  put($('street-value'),$('street-volume').value+'%');
   $('volume').value = Math.round(state.volume * 100);
   put($('volume-value'), $('volume').value + '%');
   put($('save-status'),storageOK?'このブラウザに自動で残しとくね。':'自動保存ができないみたい。書き出して残してね。');
@@ -2901,6 +3050,12 @@ $('sound').addEventListener('click', () => {
   save();
   settingsUI();
 });
+$('street-volume').oninput=e=>{
+  state.streetVolume=e.target.valueAsNumber/100;
+  put($('street-value'),e.target.value+'%');
+  unlockAudio();syncVolume();
+};
+$('street-volume').onchange=save;
 $('volume').addEventListener('input', event => {
   state.volume = event.target.valueAsNumber / 100;
   put($('volume-value'), event.target.value + '%');
@@ -2932,7 +3087,7 @@ $('prestige-confirm').addEventListener('click',()=>{
   const reward=starReward();if(!reward) return;
   const old=state;
   state=fresh(Math.min(1e9,old.stars+reward));
-  for(const key of ['rounds','lifetime','orders','medals','peak','mute','quiet','haptic','light','volume','journey','collection','book','ambience']) state[key]=old[key];
+  for(const key of ['rounds','lifetime','orders','medals','peak','mute','quiet','haptic','light','volume','journey','collection','book','ambience','paws','streetVolume']) state[key]=old[key];
   clearLottery();state.rounds++;if(powerLevel()>=7) state.stores[0].manager=true;
   displayed=state.money;clearGuide();visual.clear();births.clear();coins=[];particles=[];
   $('prestige-dialog').close();showTab('shop');
@@ -2993,11 +3148,12 @@ function loop(now) {
   running=requestAnimationFrame(loop);
 }
 function stop() {
+  if(!started)return;
   if(running){sync();cancelAnimationFrame(running);running=0;}
   save();
 }
 function resume() {
-  if(document.hidden||running) return;
+  if(!started||document.hidden||running) return;
   fpsSince=performance.now();frames=0;
   const now=Date.now();
   accrueAway(Math.max(0,(now-wall)/1000));
@@ -3010,4 +3166,103 @@ document.addEventListener('visibilitychange',()=>document.hidden?stop():resume()
 window.addEventListener('pagehide',stop);
 window.addEventListener('pageshow',e=>{if(e.persisted) resume();});
 new ResizeObserver(resizeMap).observe(canvas);
-migrateJourney();clearGuide();resizeMap();resume();setTimeout(()=>$('splash').remove(),300);
+function shopfront(){
+  const wood='#ab643e',dark='#482e27',light='#ffe7aa',indigo='#184b57';
+  const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+  const door=side=>`<g class="door ${side}"><path fill="${wood}" d="M0 0H113V188H0Z"/>
+    <path fill="#fbe1a6" d="M9 10H104V126H9Z"/>
+    <path d="M10 51H104M10 91H104M33 10V126M57 10V126M81 10V126M8 140H103V178H8Z" stroke-width="4" fill="none"/>
+    <path d="M${side==='left'?103:10} 111v25" stroke-width="6"/></g>`;
+  const lamp=x=>`<g transform="translate(${x} 112)"><path d="M0-50V0"/>
+    <path fill="#bf4834" d="M-10-23C-28-17-28 19-10 26H10C27 19 27-18 10-23Z"/>
+    <path d="M-13-23H12M-12 26H13" stroke-width="6"/>
+    <path d="M-17-13H17M-19 0H19M-17 14H17" opacity=".45"/>
+    <ellipse cx="-3" cy="1" rx="11" ry="20" fill="#ffbc65" stroke="none"/><path d="M-8 4Q-2 15 5 5Z" fill="${indigo}" stroke="none"/></g>`;
+  return `<svg viewBox="0 0 400 310" aria-label="ひるまちの店先でハルとひなたがお出迎え" role="img">
+  <defs><clipPath id="door-frame"><rect x="87" y="67" width="226" height="188"/></clipPath></defs>
+  <g stroke="${dark}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#d88b54" d="M24 60L376 59V257H24Z"/>
+    <path fill="#73402b" d="M85 65H315V254H85Z"/>
+    <path d="M35 96H76V206H35ZM326 96H364V206H326Z" fill="var(--window)"/>
+    <path d="M55 96V206M345 96V206M36 165H76M326 165H364M29 210H78M322 210H375"/>
+    <path fill="#d6844a" d="M92 98H309V165H92Z"/>
+    <path d="M93 139H308M93 107H308" stroke-width="6"/>
+    ${repeat(5,i=>`<path d="M${109+i*38} 122h31q-3 16-16 15t-15-15" fill="${i%2?'#afc2a2':'#fffae9'}"/>`)}
+    <path d="M89 194H314V251H89Z" fill="${wood}"/>
+    ${repeat(10,i=>`<path d="M${97+23*i} 206v41" stroke-width="1.5"/>`)}
+    <path fill="${light}" d="M88 183L314 182V199L88 201Z"/>
+    <g id="greeters" stroke="none"></g>
+    <g clip-path="url(#door-frame)"><g transform="translate(87 67)">${door('left')}<g transform="translate(113 0)">${door('right')}</g></g></g>
+    <path d="M85 62V254M315 62V254" stroke-width="10"/>
+    <path fill="#774633" d="M21 57H380V74H21Z"/>
+    ${lamp(50)}${lamp(350)}
+    <g class="curtain">
+      ${repeat(5,i=>`<path fill="${indigo}" d="M${88+45*i} 61h44l-1 ${43+i%2*4}q-20 5-42 0Z"/>
+        <path d="M${94+45*i} ${99+i%2*4}h30" stroke="#fff6d4" stroke-width="1.6" stroke-dasharray="3 3"/>`)}
+      <path d="M184 84q16-23 32 0M184 86h32q-17 18-32 0" fill="#ffedae" stroke="none"/>
+    </g>
+    <path d="M13 57L37 13H359L389 58Z" fill="${indigo}"/>
+    ${repeat(16,i=>`<path fill="${i%3?'#346467':'#43746d'}" d="M${38+20.3*i} 14l19 -1L${36+i*23.4} 56q-9 14-23 0Z"/>`)}
+    <path d="M33 13Q191 8 364 12" stroke-width="8"/>
+    <path d="M17 255H381L394 273H6Z" fill="#bd8863"/>
+    <path d="M103 269H302L327 288H79Z" fill="#d8ac7a"/>
+    <path d="M128 284H270L283 301H117Z" fill="#f2d19a"/>
+    ${repeat(2,i=>`<g transform="translate(${i?360:42} 252)"><path d="M-21-21H21L15 10H-14Z" fill="#a94c31"/>${repeat(6,j=>`<ellipse transform="rotate(${j*29-76} 0 -20)" cx="0" cy="-41" rx="9" ry="${23+j%3*4}" fill="${j%2?'#658451':'#a6b66c'}" stroke-width="2"/>`)}</g>`)}
+  </g></svg>`;
+}
+const title=$('title'),choices=$('choices');
+const hour=new Date().getHours();
+title.dataset.time=hour<6||hour>=19?'night':hour>=16?'dusk':'day';
+$('title-version').textContent='v'+APP_VERSION;
+$('crest').innerHTML=sunBowl;
+$('letters').innerHTML=lettering;
+$('facade').innerHTML=shopfront();
+$('greeters').innerHTML=[0,1].map(i=>character(i,i?0:1).replace('<svg ',i?'<svg x="216" y="119" ':'<svg x="109" y="97" ').replace('width="200" height="212"',i?'width="77" height="82"':'width="93" height="100"')).join('');
+const firstVisit=!hasSave;
+const calm=state.light||state.quiet;
+title.classList.toggle('calm',calm);
+$('begin').textContent=hasSave?'つづきから':'はじめる';
+$('restart').hidden=!hasSave;
+if(hasSave){
+  const date=new Date(state.stamp).toLocaleDateString('ja-JP');
+  $('previous').textContent='前回 '+date+'　'+GRADES[selected().grade][0]+' · '+(powerLevel()===CHAPTERS.length?'全国展開':'第'+(1+powerLevel())+'章');
+}
+let revealed=false,canChoose=false;
+function reveal(){
+  if(revealed)return;
+  revealed=true;
+  $('splash').hidden=true;
+  $('storefront').hidden=false;
+  setTimeout(()=>{title.classList.add('ready');canChoose=true;},calm?1000:1550);
+}
+setTimeout(reveal,500);
+function openChoices(){
+  if(!choices.hidden||firstVisit&&!canChoose)return;
+  reveal();
+  title.classList.add('ready','skipped');
+  unlockAudio();
+  $('title-tap').hidden=true;
+  choices.hidden=false;
+  $('begin').focus({preventScroll:true});
+}
+title.addEventListener('click',openChoices);
+$('restart').onclick=()=>$('restart-dialog').showModal();
+$('new-game').onclick=()=>{
+  const original=state;
+  state=fresh();
+  for(const key of ['quiet','light','haptic','volume','mute','ambience','streetVolume'])state[key]=original[key];
+  $('restart-dialog').close();
+  startShop(true);
+};
+$('begin').onclick=()=>startShop(!hasSave);
+function startShop(reset){
+  if(started||choices.hidden)return;
+  started=true;
+  if(reset)wall=state.stamp=Date.now();
+  displayed=state.money;
+  sound('door');
+  title.remove();
+  document.querySelector('.app').inert=false;
+  document.body.classList.remove('at-title');
+  migrateJourney();clearGuide();resizeMap();resume();
+}

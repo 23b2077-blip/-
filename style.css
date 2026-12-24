@@ -98,8 +98,8 @@ button.guide:not(:disabled) {
 .tabs button.guide { color: #87311e; background: #fff2cc }
 button.guide { scroll-margin-top: 155px; scroll-margin-bottom: 104px }
 .volume-row { margin: 8px 1px; display: flex; gap: 9px; align-items: center; font-weight: 750; font-size: 12px }
-#volume { height: 48px; flex: 1; min-width: 0; accent-color: var(--pine) }
-#volume-value { min-width: 38px }
+.volume-row input { height: 48px; flex: 1; min-width: 0; accent-color: var(--pine) }
+.volume-row output { min-width: 38px }
 
 /* Chapter list and permanent upgrades. */
 #chapters { width: min(420px,calc(100% - 22px)); padding: 0 13px 13px; max-height: 86dvh }
@@ -352,8 +352,6 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .roster-fold summary{line-height:48px;cursor:pointer;font-size:13px;color:var(--pine);font-weight:800}
 #record-summary{white-space:pre-line;line-height:1.8;font-weight:bold}
 #shop .manual{position:sticky;bottom:calc(74px + env(safe-area-inset-bottom));z-index:2;background:var(--paper);border-radius:14px}
-#splash{position:fixed;inset:0;z-index:30;background:var(--paper);color:var(--accent);display:grid;place-content:center;text-align:center;font-weight:900;letter-spacing:.14em;pointer-events:none}
-#splash div{font-size:54px;animation:steam .8s infinite}
 @media(max-height:740px){
  #goal-hint,#next-treat,#chapter-label{font-size:10px}
  .map-card{max-height:calc(100dvh - 470px);min-height:170px}
@@ -491,3 +489,73 @@ body:not(.quiet,.light) #chapter-win[open] #win-bonus{animation:brush .86s both}
 #ending-rate{color:var(--kusa)}
 #goal-banner small{color:var(--card)}
 #chapter-win #take-power{position:sticky;bottom:0;z-index:1}
+
+/* おひさんの席 */
+:root{--sun:#ffe7aa;--ai:#184b57;--card:#fffae9;--ink:#482e27;--leaf:#658451;--shu:#bf4834;--kusa:#425e36;--paper:#f6eac9;--accent:#9a3424}
+.brand{width:min(50vw,220px);gap:1px;color:var(--ai)}
+.brand svg:first-child{width:21%;height:auto}
+.brand svg:last-child{width:79%;height:auto}
+.masthead{background:var(--grain) var(--sun);border-bottom:3px double var(--kaki)}
+body[data-light=dusk]{--paper:#f3c89e;--card:#fff0d7;--plank:#ecae70;--sun:#ffc487;background-color:#c5815d}
+body[data-light=night]{--paper:#d1d7c8;--card:#f8f0d9;--plank:#d3aa6b;--sun:#ffdb8d;background-color:#133944}
+body[data-light=night] .app{border-inline:4px solid var(--ai)}
+body[data-light=night] .tabs{background-color:#103440}
+body[data-light=night] .masthead{border-color:var(--ai)}
+body[data-light=night] #version{color:var(--ink)}
+.tabs button:first-child{--cloth:#ab3c27}
+.tabs button:nth-child(2){--cloth:var(--ai)}
+.section-head>svg{width:clamp(41px,14vw,70px);height:auto;color:var(--ai);margin-right:auto;rotate:-2deg}
+.panel .section-head{border-bottom:1px solid #704b3433}
+#regular{margin-inline:0;display:flex;align-items:center;text-align:left;gap:8px;min-height:50px;width:100%;background:transparent;padding:2px}
+#regular svg{width:48px;height:50px}
+#regular span{border-bottom:1px dashed;padding-bottom:4px}
+#paws{color:var(--kaki);font-weight:800;border:2px solid;width:fit-content;padding:5px;rotate:-2deg;margin:6px 2px 14px}
+#staff{background:var(--grain) #fff6dc44}
+#equipment{border-top:3px double var(--kusa)}
+#menu{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='32'%3E%3Cpath stroke='%23184b5720' fill='none' d='M0 0H48V32H0Z'/%3E%3C/svg%3E")}
+#city{border-top:4px solid var(--ai)}
+dialog>h2::after{content:'';display:inline-block;margin-left:6px;width:23px;height:24px;background:url('./icon.svg') center/contain no-repeat;vertical-align:middle;rotate:7deg}
+body:not(.light) :is(#regular,.section-head) svg{filter:url(#ink-edge)}
+
+/* 天窓、格子戸とおひさんの席 */
+.at-title{overflow:hidden}
+.at-title .app{visibility:hidden}
+#title{position:fixed;inset:0;z-index:50;overflow:auto;background:var(--fiber) #f8e5ba;--window:#ffecbc;--tone:var(--ai);color:var(--tone);text-align:center}
+#title[data-time=dusk]{background-color:#efaf82;--tone:#492e26;--window:#fff1a4}
+#title[data-time=night]{background-color:#163b46;--tone:#ffedbf;--window:#ffda6c}
+#title-version{position:absolute;top:max(8px,env(safe-area-inset-top));right:12px;font-weight:bold}
+#splash{position:fixed;inset:0;z-index:1;background:var(--fiber) #fcf0d2;display:grid;place-content:center;color:var(--kaki);font-size:13px}
+#splash svg{width:104px;height:104px;margin:0 auto 18px}
+#splash g{animation:boil .55s ease-out infinite}
+#splash g+path+ellipse+g{animation-duration:.28s}
+@keyframes boil{from{transform:translateY(7px);opacity:.15}to{transform:translateY(-6px);opacity:1}}
+#storefront{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:100dvh;padding:max(env(safe-area-inset-top),22px) 0 max(10px,env(safe-area-inset-bottom));overflow:hidden}
+.wordmark{width:min(82vw,385px,48dvh);rotate:-1.5deg}
+#crest svg{width:26%;height:auto;margin:auto}
+.wordmark p{margin:5px auto 10px;font-size:clamp(11px,1.6dvh,14px);font-weight:800;letter-spacing:.16em}
+#letters svg,#facade>svg{width:100%;height:auto;overflow:visible}
+#letters path{stroke-dasharray:255;animation:letter .8s ease-in-out both}
+#letters path:nth-child(2n){animation-delay:.09s}
+#letters path:nth-child(n+4){animation-delay:.22s}
+@keyframes letter{from{stroke-dashoffset:255}to{stroke-dashoffset:0}}
+#facade{position:relative;width:min(99vw,480px,63dvh);margin:2dvh auto 0}
+#greeters svg{overflow:visible}
+.door{animation:slide-door .69s .69s cubic-bezier(.4,.05,.2,1) both;--slide:-109px}
+.door.right{--slide:109px}
+@keyframes slide-door{0%{transform:translateX(0)}55%{transform:translateX(calc(var(--slide)*.57))}100%{transform:translateX(var(--slide))}}
+.curtain{transform-origin:200px 60px;animation:lift-noren .95s 1s ease-out}
+@keyframes lift-noren{40%{transform:skewX(6deg) scaleY(.86)}70%{transform:skewX(-3deg)}}
+#entry{height:150px;display:grid;place-items:center;min-width:min(325px,96%);padding:5px}
+#entry button{display:block;margin:auto;min-height:49px;background:none;color:inherit;font-weight:900;letter-spacing:.1em;padding:0 18px}
+#title-tap{visibility:hidden}
+.ready #title-tap{visibility:visible;animation:breathe 2s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.74}}
+#previous{font-size:13px;margin-bottom:9px;font-weight:bold}
+#entry #begin{background:var(--grain) var(--sun);color:var(--ink);border:2px solid var(--ink);border-radius:4px 7px 2px 6px;box-shadow:0 4px #80462d;min-width:214px;font-size:19px;rotate:-1deg}
+#entry #begin:active{translate:0 3px;box-shadow:none}
+#entry #restart{font-size:14px;margin-top:5px;text-decoration:underline;text-underline-offset:4px}
+#restart-dialog form .soft{width:100%}
+#restart-dialog #new-game{margin-top:16px}
+#title:is(.calm,.skipped) *{animation:none}
+#title:is(.calm,.skipped) .door{transform:translateX(var(--slide))}
+@media(max-height:700px){#facade{width:min(91vw,54dvh)}.wordmark{width:42dvh}#entry{height:143px}}
