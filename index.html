@@ -10,7 +10,7 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon.svg">
 <script>
-  const APP_VERSION = '0.5.0';
+  const APP_VERSION = '0.6.0';
   const sheet = document.createElement('link');
   sheet.rel = 'stylesheet';
   sheet.href = './style.css?v=' + APP_VERSION;
@@ -24,10 +24,15 @@
 </script>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+<filter id="ink-edge" x="-12%" y="-12%" width="124%" height="124%">
+<feTurbulence type="fractalNoise" baseFrequency=".08 .16" numOctaves="2" seed="17" result="grain"/>
+<feDisplacementMap in="SourceGraphic" in2="grain" scale="2.1" xChannelSelector="R" yChannelSelector="G"/>
+</filter></defs></svg>
 <div id="splash" aria-hidden="true"><div>♨</div>ひるまち食堂</div>
 <main class="app">
   <header class="masthead">
-    <div class="brand"><div class="brand-icon" aria-hidden="true"><svg viewBox="0 0 36 36" fill="none"><path d="M7 17h22c0 7-5 11-11 11S7 24 7 17Z" fill="#ffdfa2"/><path d="M12 30h12m-9-17c-4-3 3-4 0-7m6 7c-4-3 3-4 0-7" stroke="#fff6d6" stroke-width="2" stroke-linecap="round"/></svg></div><div><p>HIRUMACHI KITCHEN</p><h1>ひるまち食堂</h1></div></div>
+    <div class="brand"><div class="brand-icon" aria-hidden="true"><svg viewBox="0 0 36 36" fill="none"><path d="M7 17h22c0 7-5 11-11 11S7 24 7 17Z" fill="#ffdfa2"/><path d="M12 30h12m-9-17c-4-3 3-4 0-7m6 7c-4-3 3-4 0-7" stroke="#fff6d6" stroke-width="2" stroke-linecap="round"/></svg></div><div><p>まいど、おおきに</p><h1>ひるまち食堂</h1></div></div>
     <button id="collection-open" aria-haspopup="dialog"><span><i data-icon="ticket"></i> <b id="ticket-badge">0</b></span>福引・手持ち</button>
     <button id="settings-open" class="icon-button" aria-label="設定" data-icon="settings"></button><small id="version"></small>
   </header>
@@ -50,21 +55,23 @@
   </section>
   <section class="map-card" aria-label="お店の様子">
     <canvas id="map" aria-label="見下ろしマップ。指で移動、ピンチで拡大できます"></canvas>
-    <div class="map-label"><i></i><span id="map-name">はじまり横丁</span></div><span id="clock">☀ 昼</span>
+    <div class="map-label"><i></i><span id="map-name">はじまり横丁</span></div><span id="clock">お昼</span>
     <button id="map-reset" class="icon-button" aria-label="地図の表示位置を戻す" data-icon="focus"></button>
-    <div class="map-caption"><span id="map-caption">屋台</span><span id="map-detail">🍙 おにぎり</span></div>
+    <div class="map-caption"><span id="map-caption">屋台</span><span id="map-detail">おにぎり</span></div>
     <div id="map-flash"></div>
     <div id="power-boost" role="status" hidden><small></small><strong></strong></div>
   </section>
   <section class="panel" id="shop"><div class="section-head"><h2>おしごと</h2><span id="stock-summary"></span></div>
     <div class="manual"><button id="cook" class="control primary"><span data-icon="flame"></span><span><b id="cook-label">調理する</b><small id="cook-detail">おにぎり</small></span></button><button id="serve" class="control secondary"><span data-icon="tray"></span><span><b id="serve-label">料理を運ぶ</b><small id="serve-detail">できあがりを待つ</small></span></button></div>
-    <div id="shop-lines"></div>
+    <div id="regular"></div><div id="shop-lines"></div>
   </section>
-  <section class="panel" id="staff" hidden><div class="section-head"><h2>従業員</h2><span>長押しで連続購入</span></div><div id="staff-list"></div></section>
-  <section class="panel" id="equipment" hidden><div class="section-head"><h2>設備</h2><span>長押しで連続購入</span></div><div id="equipment-list"></div></section>
-  <section class="panel" id="menu" hidden><div class="section-head"><h2>メニュー</h2></div><div id="food-list"></div><div class="section-head subhead"><h2>仕入れ</h2><span id="capacity"></span></div><div id="stock-list"></div></section>
+  <section class="panel" id="staff" hidden><div class="section-head"><h2>うちの仲間</h2><span>長押しで続けて買えるよ</span></div><div id="staff-list"></div></section>
+  <section class="panel" id="equipment" hidden><div class="section-head"><h2>店の見取り図</h2><span>長押しで続けて買えるよ</span></div><svg id="plan" viewBox="0 0 338 112" role="img" aria-label="店内の設備と台数">
+<path filter="url(#ink-edge)" d="M141 106H6V5L331 6V105H201M10 48L215 49V6M246 7V47H328M91 6V48M8 76H43V104" stroke="currentColor" fill="none" stroke-width="2"/>
+<g id="marks" fill="currentColor" font-size="12" font-weight="bold" text-anchor="middle"></g></svg><div id="equipment-list"></div></section>
+  <section class="panel" id="menu" hidden><div class="section-head"><h2>本日のお品書き</h2></div><div id="food-list"></div><div class="section-head subhead"><h2>仕入れ</h2><span id="capacity"></span></div><div id="stock-list"></div></section>
   <section class="panel" id="city" hidden><div class="section-head"><h2>街と支店</h2></div><div id="network" hidden></div><div id="branch-list"></div><div id="prestige"></div></section>
-  <section class="panel" id="records" hidden><div class="section-head"><h2>きろく</h2><span id="achievement-count"></span></div><div id="record-summary"></div><div id="achievements"></div></section>
+  <section class="panel" id="records" hidden><div class="section-head"><h2>大福帳</h2><span id="achievement-count"></span></div><div id="record-summary"></div><div id="book"></div><div id="pages"></div><div id="achievements"></div></section>
   <nav class="tabs" aria-label="メインメニュー">
     <button data-tab="shop" data-tab-icon="store" aria-current="page">店</button><button data-tab="staff" data-tab-icon="person">従業員</button><button data-tab="equipment" data-tab-icon="tools">設備</button><button data-tab="menu" data-tab-icon="book">メニュー</button><button data-tab="city" data-tab-icon="city">街</button><button data-tab="records" data-tab-icon="chart">きろく</button>
   </nav>
@@ -75,15 +82,21 @@
   <header><h2 id="collection-title">まかない福引</h2><form method="dialog"><button class="icon-button" data-icon="close" aria-label="閉じる"></button></form></header>
   <nav id="album-tabs" aria-label="福引と手持ち">
     <button data-album="draw">福引</button>
-    <button data-album="relics">レリック</button>
+    <button data-album="relics">縁起物</button>
     <button data-album="decorations">装飾</button>
   </nav>
   <div id="album-content">
     <section id="draw-panel">
       <div class="ticket-strip"><i data-icon="ticket"></i> まかない券 <b id="ticket-count"></b></div>
       <div id="lottery-stage">
-        <div class="sunrays"></div>
-        <div class="capsule" aria-hidden="true"><i></i><i></i></div>
+        <button id="wheel" aria-label="取っ手を回す（まかない券1枚）"><svg viewBox="0 0 208 112" stroke="#643c24" stroke-width="2.5" stroke-linejoin="round">
+<g filter="url(#ink-edge)"><path fill="#b57245" d="M15 95h174l5 12H13ZM39 95L70 34l33 61H87L70 68 53 96Z"/>
+<g id="drum"><path fill="#c4864b" d="M26 29L53 5h39l24 26v37L90 91H52L26 66Z"/>
+<path fill="#edc482" d="M33 32L56 11h31l22 23v30L87 84H55L33 63Z"/>
+<path stroke="#bd8056" stroke-width="1" d="M39 30l62 2M35 45h72M33 62l74 2M52 78l41-1"/>
+<circle cx="71" cy="47" r="22" fill="#ac422e"/><text x="71" y="57" text-anchor="middle" fill="#fff3cd" stroke="none" font-weight="900" font-size="25">福</text>
+<path stroke-width="7" d="M75 49l24 16"/><ellipse fill="#6d8776" cx="101" cy="66" rx="10" ry="8"/><path stroke-width="5" d="M42 30l6-6"/></g>
+<path fill="#9f412a" d="M116 82l69-1-6 14h-56Z"/><circle id="ball" fill="var(--ball)" cx="148" cy="76" r="7"/></g></svg></button>
         <span id="prize-icon" aria-hidden="true"></span>
         <div class="prize-text" aria-live="polite">
           <small id="prize-tag"></small><strong id="prize-name"></strong><span id="prize-detail"></span>
@@ -108,30 +121,30 @@
 <div id="festivities" aria-hidden="true"></div>
 <div id="goal-banner" role="status" hidden></div>
 <dialog id="chapters" aria-labelledby="road-title">
-  <header><h2 id="road-title">全国チェーンへの道</h2><form method="dialog"><button class="icon-button" aria-label="目標一覧を閉じる" data-icon="close"></button></form></header>
+  <header><h2 id="road-title">ありがとうを全国へ</h2><form method="dialog"><button class="icon-button" aria-label="目標一覧を閉じる" data-icon="close"></button></form></header>
   <div id="road-list"></div>
   <button id="return-goal" class="control primary">いまの目標へ</button>
 </dialog>
 <dialog id="chapter-win" aria-labelledby="win-title">
   <div class="win-art" aria-hidden="true"><span id="reward-icon"></span></div>
-  <div id="win-kicker"></div><h2 id="win-title">章クリア！</h2>
-  <p id="win-bonus"></p>
+  <div id="win-kicker"></div><h2 id="win-title">今日もよう頑張ったね</h2>
+  <div id="memo"></div><p id="win-bonus"></p>
   <div class="power-box"><small>新しい力</small><strong id="reward-name"></strong><p id="reward-info"></p></div>
-  <div class="choice-label">レリックを1つ選ぼう</div>
+  <div class="choice-label">桐箱から縁起物をひとつ、どうぞ</div>
   <div id="relic-options" class="relic-options"></div>
   <button id="take-power" class="control primary">新しい力を受け取る</button>
 </dialog>
 <dialog id="ending" aria-labelledby="ending-title">
-  <div class="end-scene" aria-hidden="true"><span>🏮</span><span>🏯</span><span>🍙</span></div>
-  <h2 id="ending-title">全国チェーン達成！</h2>
+  <div class="end-scene" aria-hidden="true"><span>満</span><span>員</span><span>御</span><span>礼</span></div>
+  <h2 id="ending-title">全国の皆さん、ありがとう！</h2>
   <p>はじまり横丁の小さな屋台から、47都道府県の食卓へ。</p>
   <strong id="ending-score"></strong>
   <div id="ending-rate"></div>
-  <p>これからも仲間とお店を育てたり、暖簾分けで新しい一歩を踏み出せます。</p>
+  <p>これからも一緒にお店を育てよか。暖簾分けで新しい一歩も踏み出せるよ。</p>
   <form method="dialog"><button class="control primary">営業を続ける</button></form>
 </dialog>
-<dialog id="settings"><form method="dialog"><button class="dialog-close icon-button" aria-label="閉じる" data-icon="close"></button></form><h2>せってい</h2><div class="dialog-grid"><button id="effects" class="soft"></button><button id="sound" class="soft"></button><button class="soft" id="haptic"></button><button class="soft" id="light"></button><button id="export" class="soft">保存を書き出す</button><label class="soft upload">保存を読み込む<input id="import" type="file" accept=".json,application/json"></label></div><label class="volume-row">音量 <input id="volume" type="range" min="0" max="100" step="1"><output id="volume-value" for="volume"></output></label><p id="save-status"></p></dialog>
-<dialog id="welcome"><div class="dialog-emoji" aria-hidden="true">🧾</div><h2>おかえりなさい</h2><p id="away-summary"></p><strong id="away-coins"></strong><p id="away-event"></p><button id="claim" class="control primary">売上を受け取る</button></dialog>
+<dialog id="settings"><form method="dialog"><button class="dialog-close icon-button" aria-label="閉じる" data-icon="close"></button></form><h2>せってい</h2><div class="dialog-grid"><button id="effects" class="soft"></button><button id="sound" class="soft"></button><button class="soft" id="haptic"></button><button class="soft" id="light"></button><button id="ambience" class="soft" style="grid-column:1/-1"></button><button id="export" class="soft">保存を書き出す</button><label class="soft upload">保存を読み込む<input id="import" type="file" accept=".json,application/json"></label></div><label class="volume-row">音量 <input id="volume" type="range" min="0" max="100" step="1"><output id="volume-value" for="volume"></output></label><p id="save-status"></p></dialog>
+<dialog id="welcome"><div class="dialog-emoji" aria-hidden="true">帳</div><h2>おかえりなさい</h2><p id="away-summary"></p><strong id="away-coins"></strong><p id="away-event"></p><button id="claim" class="control primary">ありがとう、受け取るよ</button></dialog>
 <dialog id="prestige-dialog"><div class="dialog-emoji" data-icon="star" aria-hidden="true"></div><h2>暖簾分け</h2><p id="prestige-summary"></p><button id="prestige-confirm" class="control primary">星を受け取って開店</button><form method="dialog"><button class="soft">いまのお店に戻る</button></form></dialog>
 </body>
 </html>

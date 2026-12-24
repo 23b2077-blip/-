@@ -26,47 +26,47 @@ const LOTTERY = {
 };
 // Three permanent choices per chapter. The id also names the multiplier used by the simulation.
 const RELICS = [
-  ['luck','💰','福の神','全店の単価',15],
-  ['cook','🔪','匠の包丁','調理速度',20],
-  ['line','🏮','行列ちょうちん','来店ペース',20],
+  ['luck','福の神','全店の単価',15],
+  ['cook','匠の包丁','調理速度',20],
+  ['line','行列ちょうちん','来店ペース',20],
 
-  ['home','🍙','元祖の味','本店の単価',20],
-  ['carry','🛎️','銀のベル','配膳速度',30],
-  ['xp','📒','修業手帳','獲得経験値',50],
+  ['home','元祖の味','本店の単価',20],
+  ['carry','銀のベル','配膳速度',30],
+  ['xp','修業手帳','獲得経験値',50],
 
-  ['favorite','💌','地元の愛','地域の人気料理の単価',30],
-  ['buzz','📣','口コミ','販売数による評判',35],
-  ['stock','🚚','朝市直送','仕入れ速度',40],
+  ['favorite','地元の愛','地域の人気料理の単価',30],
+  ['buzz','口コミ','販売数による評判',35],
+  ['stock','朝市直送','仕入れ速度',40],
 
-  ['branch','🏘️','商店街の縁','支店の単価',30],
-  ['cash','🧮','達人のそろばん','会計速度',35],
-  ['clean','🧹','お掃除名人','掃除速度',50],
+  ['branch','商店街の縁','支店の単価',30],
+  ['cash','達人のそろばん','会計速度',35],
+  ['clean','お掃除名人','掃除速度',50],
 
-  ['premium','🍽️','銀食器','寿司以上の料理の単価',22],
-  ['staff','🍱','特製まかない','自動作業速度',15],
-  ['bonus','🎁','ご祝儀袋','小目標の報酬',50],
+  ['premium','銀食器','寿司以上の料理の単価',22],
+  ['staff','特製まかない','自動作業速度',15],
+  ['bonus','ご祝儀袋','小目標の報酬',50],
 
-  ['tower','🏰','金の看板','大型店・旗艦店の単価',35],
-  ['eat','🍵','食後のお茶','食事のペース',25],
-  ['night','🌙','月見うさぎ','夜の単価',65],
+  ['tower','金の看板','大型店・旗艦店の単価',35],
+  ['eat','食後のお茶','食事のペース',25],
+  ['night','月見うさぎ','夜の単価',65],
 
-  ['stars','🌠','星降る夜','星がある間の単価',25],
-  ['supply','🧺','大入りかご','一度の搬入量',35],
-  ['coach','🎓','名人の教え','従業員の経験値',75],
+  ['stars','星降る夜','星がある間の単価',25],
+  ['supply','大入りかご','一度の搬入量',35],
+  ['coach','名人の教え','従業員の経験値',75],
 
-  ['manager','🔑','店長の鍵','店長のいる店の単価',28],
-  ['order','🛵','特急便','来店ペース',30],
-  ['chef','🔥','黄金のコンロ','調理速度',35],
+  ['manager','店長の鍵','店長のいる店の単価',28],
+  ['order','特急便','来店ペース',30],
+  ['chef','黄金のコンロ','調理速度',35],
 
-  ['nation','🗾','全国の絆','全国展開後の単価',40],
-  ['master','👑','料理王の冠','全作業速度',25],
-  ['festival','🎆','お祭りの笛','来店ペース',50]
-].map(([id,icon,name,stat,pct])=>({id,icon,name,stat,pct}));
+  ['nation','全国の絆','全国展開後の単価',40],
+  ['master','料理王の冠','全作業速度',25],
+  ['festival','お祭りの笛','来店ペース',50]
+].map(([id,name,stat,pct])=>({id,name,stat,pct}));
 const RELIC_BY_ID=Object.fromEntries(RELICS.map(r=>[r.id,r]));
 const DECOR = [
-  ['sakura','🌸','桜の花飾り'], ['bamboo','🎋','願いの笹'], ['cat','🐱','招き猫'],
-  ['sunflower','🌻','ひまわり鉢'], ['fish','🎏','こいのぼり'], ['chimes','🎐','夏の風鈴']
-].map(([id,icon,name])=>({id,icon,name}));
+  ['sakura','桜の花飾り'], ['bamboo','願いの笹'], ['cat','招き猫'],
+  ['sunflower','ひまわり鉢'], ['fish','こいのぼり'], ['chimes','夏の風鈴']
+].map(([id,name])=>({id,name}));
 const orderGoal=id=>[id,'通算'+PACE[id].toLocaleString('ja-JP')+'食を届けよう','orders',PACE[id]];
 
 const REGIONS = [
@@ -87,8 +87,8 @@ const SALES_TIPS = [
 ];
 const CHAPTERS = [
   {
-    title: 'はじめての屋台', icon: '🍙', power: 'おまかせ配膳',
-    detail: '全店に配膳の助っ人が登場。できた料理を自動でお届け！',
+    title: 'はじめての屋台', power: 'おまかせ配膳',
+    detail: 'どの店にも助っ人が来たで。配膳はお任せや。',
     goals: [
       ['rice', 'おにぎりを3つ売ろう', 'rice', 3],
       ['firstSales', '累計売上240をめざそう', 'lifetime', 240],
@@ -96,8 +96,8 @@ const CHAPTERS = [
     ]
   },
   {
-    title: 'ちいさな食堂', icon: '🍳', power: '調理速度2倍',
-    detail: '店主も調理担当も、半分の時間で料理を仕上げます。',
+    title: 'ちいさな食堂', power: '調理速度2倍',
+    detail: 'みんな、半分の時間で作れるようになったよ。',
     goals: [
       ['team', '従業員を3人にしよう', 'team', 3],
       ['secondDish', 'メニューを2品にしよう', 'dishes', 2],
@@ -107,8 +107,8 @@ const CHAPTERS = [
     ]
   },
   {
-    title: '人気店への道', icon: '🏮', power: '来店ペース1.5倍',
-    detail: '評判を聞きつけたお客さんが、今までの1.5倍のペースでやってきます。',
+    title: '人気店への道', power: '来店ペース1.5倍',
+    detail: '評判を聞きつけたお客さんが、今までの1.5倍のペースで来てくれるよ。',
     goals: [
       ['local', '評判を42にしよう', 'rep', 42],
       ['fourDishes', 'メニューを4品にしよう', 'dishes', 4],
@@ -118,8 +118,8 @@ const CHAPTERS = [
     ]
   },
   {
-    title: 'のれんがふたつ', icon: '🏪', power: '全店の売上2倍',
-    detail: '屋台も支店も、全メニューの販売価格が2倍になります。',
+    title: 'のれんがふたつ', power: '全店の売上2倍',
+    detail: '屋台も支店も、全メニューの販売価格が2倍になるよ。',
     goals: [
       ['branch', '2号店を開こう', 'stores', 2],
       ['leaders', '店長を2人迎えよう', 'managers', 2],
@@ -128,8 +128,8 @@ const CHAPTERS = [
     ]
   },
   {
-    title: '街の名物食堂', icon: '👨‍🍳', power: 'ベテランの技',
-    detail: '全従業員が金色のベテランに。仕事の速さが3倍になります。',
+    title: '街の名物食堂', power: 'ベテランの技',
+    detail: '全従業員が金色のベテランに。仕事の速さが3倍になるよ。',
     goals: [
       ['third', '3号店を開こう', 'stores', 3],
       ['trio', '3店舗を店長に任せよう', 'managers', 3],
@@ -139,7 +139,7 @@ const CHAPTERS = [
     ]
   },
   {
-    title: 'あこがれの旗艦店', icon: '🏢', power: '名物料理の極意',
+    title: 'あこがれの旗艦店', power: '名物料理の極意',
     detail: 'こだわりの味で全料理の単価がさらに1.8倍に！',
     goals: [
       ['fourth', '4号店を開こう', 'stores', 4],
@@ -150,19 +150,19 @@ const CHAPTERS = [
     ]
   },
   {
-    title: 'ひるまちの暖簾分け', icon: '⭐', power: '行列のできる店',
-    detail: '来店ペースがさらに1.8倍。開店時から本店に店長がつきます。',
+    title: 'ひるまちの暖簾分け', power: '行列のできる店',
+    detail: '来店ペースがさらに1.8倍。開店時から本店に店長がついてくれるよ。',
     goals: [
       ['allStores', '全5エリアに出店しよう', 'stores', 5],
       ['allManagers', '全店を店長に任せよう', 'managers', 5],
-      ['allDishes', '全9品を解放しよう', 'dishes', 9],
+      ['allDishes', '全9品をそろえよう', 'dishes', 9],
       orderGoal('chain'),
       ['star', '暖簾分けをしよう', 'rounds', 1]
     ]
   },
   {
-    title: '二代目の挑戦', icon: '🌟', power: '星つきの厨房',
-    detail: '全店の料理単価がさらに2倍に。全国へ出店できるようになります。',
+    title: '二代目の挑戦', power: '星つきの厨房',
+    detail: '全店の料理単価がさらに2倍に。全国にも店を出せるで。',
     goals: [
       ['recipeBook', '再び全9品を揃えよう', 'rebuiltDishes', 9],
       ['rebuilt', '再び5店舗に広げよう', 'rebuiltStores', 5],
@@ -171,7 +171,7 @@ const CHAPTERS = [
     ]
   },
   {
-    title: '全国の食卓へ', icon: '🗾', power: '全国ブランド',
+    title: '全国の食卓へ', power: '全国ブランド',
     detail: '全国のファンから愛される一皿に。これからの売上はさらに3倍！',
     goals: [
       ['north', '北海道・東北へ出店しよう', 'regions', 1],
@@ -191,33 +191,33 @@ const CAREER = {
   pairs:[[0,3],[1,2],[4,5]]
 };
 const ROLES = [
-  { name:'調理担当', icon:'👩‍🍳', cost:1050, unlock:0, task:'コンロで料理を作る', color:'#a6513d' },
-  { name:'配膳担当', icon:'🧑‍🦱', cost:210, unlock:390, task:'できた料理を席に運ぶ', color:'#c8844d' },
-  { name:'会計担当', icon:'👩🏻', cost:360, unlock:640, task:'食後のお客さんから受け取る', color:'#52776f' },
-  { name:'仕入れ担当', icon:'🧑🏾', cost:580, unlock:920, task:'在庫が減ったら搬入する', color:'#8678a0' },
-  { name:'掃除担当', icon:'👨🏻', cost:870, unlock:1300, task:'テーブルを整えて評判を上げる', color:'#638256' }
+  { name:'調理担当', cost:1050, unlock:0, task:'コンロで料理を作る', color:'#a6513d' },
+  { name:'配膳担当', cost:210, unlock:390, task:'できた料理を席に運ぶ', color:'#c8844d' },
+  { name:'会計担当', cost:360, unlock:640, task:'食後のお客さんから受け取る', color:'#52776f' },
+  { name:'仕入れ担当', cost:580, unlock:920, task:'在庫が減ったら搬入する', color:'#8678a0' },
+  { name:'掃除担当', cost:870, unlock:1300, task:'テーブルを整えて評判を上げる', color:'#638256' }
 ];
 const EQUIPMENT = [
-  {name:'コンロ',icon:'🔥',cost:72,unlock:45,desc:'調理速度と同時調理枠を増やす'},
-  {name:'調理台',icon:'🔪',cost:150,unlock:95,desc:'調理と配膳を早める'},
-  {name:'冷蔵庫',icon:'🧊',cost:260,unlock:170,desc:'食材の保管枠が増える'},
-  {name:'テーブル',icon:'🪑',cost:300,unlock:210,desc:'お客さんの座る席を増やす'},
-  {name:'レジ',icon:'🧾',cost:560,unlock:340,desc:'会計の速度を上げる'},
-  {name:'看板',icon:'🏮',cost:850,unlock:520,desc:'評判と来店の頻度を上げる'},
-  {name:'観葉植物',icon:'🪴',cost:1200,unlock:800,desc:'客単価を上げて店を彩る'}
+  {name:'コンロ',cost:72,unlock:45,desc:'調理速度と同時調理枠を増やす'},
+  {name:'調理台',cost:150,unlock:95,desc:'調理と配膳を早める'},
+  {name:'冷蔵庫',cost:260,unlock:170,desc:'食材の保管枠が増える'},
+  {name:'テーブル',cost:300,unlock:210,desc:'お客さんの座る席を増やす'},
+  {name:'レジ',cost:560,unlock:340,desc:'会計の速度を上げる'},
+  {name:'看板',cost:850,unlock:520,desc:'評判と来店の頻度を上げる'},
+  {name:'観葉植物',cost:1200,unlock:800,desc:'客単価を上げて店を彩る'}
 ];
 const FOOD = [
-  {name:'おにぎり',icon:'🍙',price:18,time:2.35,ingredient:0,units:1,cost:0,unlock:0},
-  {name:'焼きそば',icon:'🍜',price:32,time:3,ingredient:1,units:1,cost:125,unlock:85},
-  {name:'カレー',icon:'🍛',price:68,time:3.65,ingredient:2,units:1,cost:620,unlock:450},
-  {name:'ラーメン',icon:'🍲',price:150,time:4.2,ingredient:1,units:2,cost:2100,unlock:1580},
-  {name:'お寿司',icon:'🍣',price:410,time:5,ingredient:3,units:1,cost:8400,unlock:6300},
-  {name:'ステーキ',icon:'🥩',price:1080,time:5.7,ingredient:4,units:1,cost:34000,unlock:25500},
-  {name:'海鮮御膳',icon:'🍱',price:2900,time:6.3,ingredient:3,units:2,cost:145000,unlock:108000},
-  {name:'街のフルコース',icon:'🍽️',price:9200,time:7.2,ingredient:4,units:3,cost:670000,unlock:500000},
-  {name:'星の晩餐',icon:'🌟',price:36000,time:8.7,ingredient:4,units:4,cost:3400000,unlock:2400000}
+  {name:'おにぎり',price:18,time:2.35,ingredient:0,units:1,cost:0,unlock:0},
+  {name:'焼きそば',price:32,time:3,ingredient:1,units:1,cost:125,unlock:85},
+  {name:'カレー',price:68,time:3.65,ingredient:2,units:1,cost:620,unlock:450},
+  {name:'ラーメン',price:150,time:4.2,ingredient:1,units:2,cost:2100,unlock:1580},
+  {name:'お寿司',price:410,time:5,ingredient:3,units:1,cost:8400,unlock:6300},
+  {name:'ステーキ',price:1080,time:5.7,ingredient:4,units:1,cost:34000,unlock:25500},
+  {name:'海鮮御膳',price:2900,time:6.3,ingredient:3,units:2,cost:145000,unlock:108000},
+  {name:'街のフルコース',price:9200,time:7.2,ingredient:4,units:3,cost:670000,unlock:500000},
+  {name:'星の晩餐',price:36000,time:8.7,ingredient:4,units:4,cost:3400000,unlock:2400000}
 ];
-const STOCK = [['お米','🌾'],['麺','🥢'],['野菜','🥕'],['魚','🐟'],['お肉','🥩']];
+const STOCK = [['お米'],['麺'],['野菜'],['魚'],['お肉']];
 const GRADES = [
   ['屋台',0,0],['小さな食堂',380,290],['人気店',4400,3100],['大型レストラン',57000,41500],['旗艦店',820000,580000]
 ];
@@ -229,7 +229,6 @@ const AREAS = [
   {name:'星見大通り',type:'劇場街',fav:[7,8],cost:1200000,unlock:850000,color:'#ac794c',point:[226,255]}
 ];
 const NAMES = ['こはる','はると','あおい','ゆい','そうた','ひなた','つむぎ','れん','みお','なぎ','りつ','すず','りん','ゆず'];
-const FACES = ['👩🏻','🧑🏽','👨🏻','👩🏾','🧑🏻','👨🏽','👩🏼','🧑🏿','👨🏼','👩🏽'];
 const KEY='hirumachi-kitchen-v1', LIMIT=1e100;
 const $=id=>document.getElementById(id);
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
@@ -339,7 +338,22 @@ function drawCollection(time){
     oval(x,y+16,12,3,'#59382452');
     rr(x-9,y+9,18,7,3,'#ab5437');
     rr(x-11,y+6,22,4,2,'#f8bd70');
-    text(item.icon,x,y-4,23);
+    if(id==='cat'){
+      oval(x,y,10,9,'#fff6db');oval(x-6,y-8,3,5,'#fff6db');oval(x+6,y-8,3,5,'#fff6db');
+      path('#784332',1.4,[[x-6,y],[x-4,y-2],[x-2,y]]);path('#784332',1.4,[[x+2,y],[x+4,y-2],[x+6,y]]);
+      rr(x-7,y+5,14,3,1,'#ae4836');oval(x,y+6,2,2,'#ebbc4c');
+    }else if(id==='fish'){
+      path('#604331',2,[[x-7,y+7],[x-7,y-14]]);oval(x,y-7,9,5,'#ae4b40');oval(x-4,y-8,2,2,'#fff7db');
+      path('#ae4b40',3,[[x+10,y-11],[x+7,y-7],[x+10,y-4]]);
+    }else if(id==='chimes'){
+      path('#6c4734',1,[[x,y-14],[x,y+8]]);oval(x,y-6,7,6,'#92b4ac');rr(x-2,y,5,8,1,'#fbd68c');
+    }else{
+      path('#516746',2,[[x,y+8],[x,y-13]]);oval(x-5,y+1,6,3,'#748e57');oval(x+4,y-4,5,3,'#627744');
+      if(id!=='bamboo'){
+        for(let j=0;j<5;j++)oval(x+6*Math.sin(j*1.26),y-8+6*Math.cos(j*1.26),4,4,id==='sakura'?'#f5bdaf':'#eac04a');
+        oval(x,y-8,4,4,id==='sakura'?'#cf7f73':'#835133');
+      }
+    }
     if(inventory.decorations[id]>1) glint(x+10,y-11,4,'#fff388');
     i++;
   }
@@ -374,7 +388,7 @@ function newStore(id) {
     queue:[],tasks:[],arrival:.7,delivery:0,serial:0};
 }
 function fresh(stars=0) {
-  return {v:1,haptic:true,light:false,collection:newCollection(),volume:CAMPAIGN.defaultVolume,journey:{claimed:0,done:[],regions:0,tutorial:0,ending:false},money:stars*TUNING.starCapital,total:0,lifetime:0,orders:0,stars,rounds:0,menu:FOOD.map((_,i)=>i===0),
+  return {v:1,book:[],ambience:false,haptic:true,light:false,collection:newCollection(),volume:CAMPAIGN.defaultVolume,journey:{claimed:0,done:[],regions:0,tutorial:0,ending:false},money:stars*TUNING.starCapital,total:0,lifetime:0,orders:0,stars,rounds:0,menu:FOOD.map((_,i)=>i===0),
     mastery:FOOD.map(()=>0),medals:[],stores:[newStore(0)],elapsed:0,stamp:Date.now(),pending:{money:0,time:0,orders:0,dish:0},
     recent:[],peak:0,mute:false,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches,selected:0};
 }
@@ -383,6 +397,8 @@ function normalize(raw) {
   if(!raw || raw.v!==1 || !Array.isArray(raw.stores) || !raw.stores.length) throw Error('save');
   const out=fresh();
   for(const key of ['money','total','lifetime','orders','stars','rounds','elapsed','peak']) out[key]=num(raw[key],key==='stars'?1e9:LIMIT);
+  out.ambience=raw.ambience===true;
+  if(Array.isArray(raw.book)) out.book=raw.book.slice(-60).filter(r=>Array.isArray(r)&&typeof r[0]==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r[0])).map(([d,v])=>[d,num(v)]);
   out.stars=Math.floor(out.stars);
   out.rounds=whole(out.rounds,1000);
   out.stamp=Math.min(Date.now(),num(raw.stamp,Date.now())||Date.now());
@@ -498,32 +514,12 @@ function notify(message) {
   const toast=$('toast');toast.textContent=message;toast.classList.add('show');
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2450);
 }
-// Pitches are semitones above middle C. Beat and decay are in seconds.
-const CUES = {
-  jackpot:  {notes:[0,4,7,12,16,19,24], beat:.072, decay:.32},
-  reveal:   {notes:[12,16,19,24], beat:.065, decay:.26},
-  roll:     {notes:[-5,0,4,7,12,16], beat:.085, decay:.14, wave:'triangle'},
-  milestone:{notes:[7,14,19,23], beat:.073, decay:.27},
-  tap:      {notes:[7], beat:0, decay:.08, wave:'triangle'},
-  cook:     {notes:[0,5], beat:.055, decay:.13, wave:'triangle'},
-  done:     {notes:[16,12], beat:.10, decay:.25},
-  serve:    {notes:[4,11,14], beat:.052, decay:.16},
-  coin:     {notes:[12,19], beat:.058, decay:.23},
-  buy:      {notes:[-5,0,7], beat:.066, decay:.21, wave:'triangle'},
-  progress: {notes:[19,24], beat:.047, decay:.15},
-  goal:     {notes:[7,12,16,19], beat:.094, decay:.31},
-  level:    {notes:[0,4,7,12], beat:.08, decay:.25},
-  unlock:   {notes:[0,7,14,16,12], beat:.09, decay:.34},
-  power:    {notes:[-12,0,4,7,12,19], beat:.075, decay:.37},
-  chapter:  {notes:[0,4,7,12,9,7,4,5,9,12,16,14], beat:.115, decay:.32},
-  flagship: {notes:[0,4,7,12,7,12,16,19,17,16,12,9,11,14,17,19,24], beat:.105, decay:.38},
-  ending:   {notes:[0,4,7,12,16,14,12,7,9,12,17,16,14,7,12,16,19,24], beat:.125, decay:.48}
-};
 const lastCue = new Map();
 let masterGain, saleCombo = 0, fanfareUntil = 0;
 
 function syncVolume() {
   if (!masterGain) return;
+  syncStreet();
   const volume = state.mute || document.hidden ? 0 : state.volume;
   masterGain.gain.setTargetAtTime(volume, audio.currentTime, .009);
 }
@@ -537,6 +533,7 @@ function unlockAudio() {
       masterGain = audio.createGain();
       masterGain.gain.value = state.volume;
       masterGain.connect(audio.destination);
+      syncStreet();
       lastCue.clear();
       fanfareUntil = 0;
     }
@@ -549,53 +546,70 @@ for (const event of ['pointerdown','touchend','keydown']) {
 }
 document.addEventListener('visibilitychange', syncVolume);
 
-function chime(pitch, start, decay, level, wave='sine') {
-  const oscillator = audio.createOscillator();
-  const gain = audio.createGain();
-  oscillator.type = wave;
-  oscillator.frequency.value = 261.626 * 2 ** (pitch / 12);
-  gain.gain.setValueAtTime(0, start);
-  gain.gain.linearRampToValueAtTime(level, start + .009);
-  gain.gain.exponentialRampToValueAtTime(.0001, start + decay);
-  oscillator.connect(gain);
-  gain.connect(masterGain);
-  oscillator.start(start);
-  oscillator.stop(start + decay + .01);
-}
-function sound(kind) {
-  if (state.mute || !state.volume || simSilent || document.hidden || !masterGain) return;
-  if (audio.state !== 'running' && !navigator.userActivation?.isActive) return;
-  const cue = CUES[kind];
-  if (!cue) return;
-  const now = audio.currentTime;
-  const gap = now - (lastCue.get(kind) ?? -Infinity);
-  // Concurrent workers often finish in the same tick. Play one cue per batch.
-  if (gap < .075) return;
-  lastCue.set(kind, now);
-  const rank = state.journey.claimed;
-  const fanfare = kind === 'chapter' || kind === 'ending' || kind === 'flagship';
-  const notes = kind === 'chapter' ? [...cue.notes.slice(0, 3 + rank), 7, 12] : cue.notes;
-  if (kind === 'coin') saleCombo = gap <= 4.5 ? Math.min(10, saleCombo + 1) : 0;
-  const root = rank * .5 + (kind === 'coin' ? saleCombo * .5 : 0);
-  if (fanfare) fanfareUntil = now + cue.beat * notes.length;
-  const level = !fanfare && now < fanfareUntil ? .026 : .092;
-  notes.forEach((note, index) => {
-    const start = now + index * cue.beat;
-    chime(root + note, start, cue.decay, level, cue.wave);
-    if (kind === 'flagship' && index % 4 === 0) {
-      const chord = root + [-12,-12,-7,-5,0][index/4];
-      for (const interval of [0,4,7]) chime(chord+interval,start,index===cue.notes.length-1 ? .95 : .48,.042,'triangle');
-    }
-    if (fanfare && index % 3 === 0) chime(root - 12, start, .46, level * .66, 'triangle');
-    if (index !== notes.length - 1) return;
-    if (fanfare || rank >= 2) chime(root + note - 12, start, cue.decay, level * .43);
-    if (fanfare || rank >= 5) chime(root + note - 5, start, cue.decay, level * .30);
-    if (rank >= 7) chime(root + note + 4, start + .04, cue.decay, level * .24);
+// 打撃音の共鳴。周波数、余韻、各振動モードの比率。
+const materials={
+  block:[405,.14,[1,1.83,3.26]], clack:[857,.13,[1,2.49,4.14]],
+  bowl:[528,.21,[1,1.58,3.8]], drum:[118,.51,[1,1.59,2.14,2.65]],
+  bell:[1019,.84,[1,1.48,2.63,4.21]], glass:[1721,1.54,[1,1.36,2.7]],
+  pluck:[369,.52,[1,2.014,3.06,4.12,5.27]]
+};
+function strike(type,start,level,scale=1){
+  const [base,tail,modes]=materials[type];
+  modes.forEach((ratio,i)=>{
+    const source=audio.createOscillator(), gain=audio.createGain();
+    const f=base*scale*ratio,end=start+tail/(1+.34*i);
+    source.frequency.setValueAtTime(f*(type==='drum'?1.65:1.035),start);
+    source.frequency.exponentialRampToValueAtTime(f,start+(type==='drum'?.083:.012));
+    gain.gain.setValueAtTime(0,start);
+    gain.gain.linearRampToValueAtTime(level/(1+i*1.4),start+.002);
+    gain.gain.exponentialRampToValueAtTime(.00001,end);
+    source.connect(gain).connect(masterGain);source.start(start);source.stop(end+.01);
   });
 }
+function sound(kind){
+  if(state.mute||!state.volume||simSilent||document.hidden||!masterGain||audio.state!=='running')return;
+  const now=audio.currentTime,gap=now-(lastCue.get(kind)??-Infinity);
+  if(gap<.095)return;
+  lastCue.set(kind,now);
+  if(['chapter','flagship','ending'].includes(kind)){
+    fanfareUntil=now+.8;strike('drum',now,.17);strike('bell',now+.14,.056);
+    strike('glass',now+.19,.023);return;
+  }
+  if(kind==='goal'){strike('clack',now,.086);strike('clack',now+.035,.047,.94);return;}
+  if(kind==='roll'){for(const offset of [0,.08,.16,.26,.41])strike('block',now+offset,.039,.7+offset);return;}
+  if(kind==='coin')saleCombo=gap<=4.5?Math.min(10,saleCombo+1):0;
+  const material={tap:'bowl',cook:'block',buy:'block',serve:'block',coin:'bell',reveal:'bell',jackpot:'bell',milestone:'glass',progress:'bowl',unlock:'pluck',level:'pluck',done:'bowl',power:'pluck'}[kind];
+  if(!material)return;
+  const loud=['buy','reveal','jackpot','power','unlock'].includes(kind);
+  strike(material,now,now<fanfareUntil?.012:loud?.074:.03,kind==='coin'?1+saleCombo*.022:kind==='buy'?.78:1);
+  if(kind==='jackpot')strike('glass',now+.055,.035);
+}
+// Two gently varying bands of filtered noise, no recorded voices.
+let street;
+function syncStreet(){
+  const enabled=state.ambience&&!state.mute&&state.volume&&!document.hidden;
+  if(street&&(!enabled||street.context!==audio)){street.stop();street=null;}
+  if(!enabled||street||!masterGain)return;
+  const bed=audio.createBuffer(1,audio.sampleRate*7,audio.sampleRate),samples=bed.getChannelData(0);
+  for(let i=0;i<samples.length;i++){
+    const t=i/samples.length*Math.PI*2;
+    samples[i]=(Math.random()-.5)*(.16+.04*Math.sin(t*3)+.025*Math.cos(t*17));
+  }
+  street=audio.createBufferSource();street.buffer=bed;street.loop=true;
+  for(const freq of [420,873]){
+    const band=audio.createBiquadFilter();band.type='bandpass';band.Q.value=3;band.frequency.value=freq;
+    street.connect(band).connect(masterGain);
+  }
+  street.start();
+}
+setInterval(()=>{if(street&&audio.state==='running'&&!document.hidden)strike('glass',audio.currentTime,.012);},16700);
 function credit(value, live=true) {
   if(!(value>0)) return;
   state.money=Math.min(LIMIT,state.money+value); state.total=Math.min(LIMIT,state.total+value);state.lifetime=Math.min(LIMIT,state.lifetime+value);
+  const now=new Date(),day=new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+  if(state.book.at(-1)?.[0]!==day) state.book.push([day,0]);
+  if(state.book.length>60)state.book.shift();
+  state.book.at(-1)[1]+=value;
   checkMilestone(state.lifetime-value,state.lifetime);
   if(!live) return;
   const bucket=Math.floor(state.elapsed);
@@ -672,7 +686,7 @@ function earnExperience(store,{role,slot}){
   dirty=true;
   births.set(store.id+':r'+role+'-'+slot,performance.now());
   if(!document.querySelector('dialog[open]') && tab!=='city'){
-    notify('✨ '+workerName(store,role,slot)+' が Lv.'+workerLevel(worker)+' に成長！');
+    notify('まいど、'+workerName(store,role,slot)+' が Lv.'+workerLevel(worker)+' に成長！');
     celebrate(workerSpot(store,role,slot,null,false,0),false,false,8);
     sound('level');
   }
@@ -1040,7 +1054,7 @@ function flagshipLights(store,time,dark) {
       ctx.globalAlpha=1-t*t;
       for(let i=0;i<14;i++){
         const angle=i*Math.PI/7, r=(1-(1-t)**3)*(i%2?42:60);
-        glint(x+r*Math.cos(angle),y+r*Math.sin(angle)+24*t*t,5-3*t,color);
+        oval(x+r*Math.cos(angle),y+r*Math.sin(angle)+24*t*t,2,4,color);
       }
     }
   }
@@ -1297,7 +1311,7 @@ function foodArt(id){
     oval(0,4,21,13,'#edd1a5')+oval(0,0,21,13,rice)+shape('M-24 2Q-22-21 5-18Q24-17 24-2Q6-8-24 2',c)+
     shape('M-14-10l7 6m2-11 8 7m2-8 7 7','none','#ffc096',3)+oval(-9,-12,6,1.6,rice)+'</g>';
   const steak=shape('M33 70Q28 45 61 41L93 37Q125 47 106 71Q80 91 44 83Z','#702f1a')+
-    shape('M33 62Q34 41 67 37Q112 23 111 57Q99 78 54 76Q32 76 33 62','url(#roast)','#9c421c',3)+
+    shape('M33 62Q34 41 67 37Q112 23 111 57Q99 78 54 76Q32 76 33 62','#c26b36','#9c421c',3)+
     repeat(5,i=>shape('M'+(41+i*13)+' '+(54-i*3)+'l14 17','none','#682916',3))+
     shape('M62 49l15-5 10 6-15 7Z','#ffe184',rice)+oval(51,49,6,2,'#ffbc82');
   let dish=plate;
@@ -1316,7 +1330,7 @@ function foodArt(id){
   if(id===5||id===7) dish+=greens(101,52)+steak+oval(124,66,9,9,red)+oval(121,62,3,2,rice)+repeat(4,i=>oval(94+i*6,80-i%2*4,6,5,gold));
   if(id===6||id===8) dish=shape('M18 54Q24 108 80 106Q137 106 142 54','#492523','#c05322',4)+oval(80,57,63,27,gold)+oval(80,55,60,25,rice)+greens(47,36)+tuna(50,54,red)+tuna(98,44,'#ff7822')+tuna(81,66,'#c82e32')+repeat(15,i=>oval(99+i*11%31,54+i*7%17,4,4,i%2?red:'#ff9433'));
   if(id>=7) dish+=shape('M52 38 44 15 65 26 79 6 94 25 114 14 105 38Z',gold,'#ba6c16')+oval(80,27,6,6,red)+repeat(7,i=>shape('M'+(25+i*19)+' '+(27+i*19%55)+'v10m-5-5h10','none','#fff498',3));
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="232" viewBox="0 0 160 116"><defs><linearGradient id="roast" x2="0%" y2="100%"><stop stop-color="#fa9d59"/><stop offset="1" stop-color="#a03e17"/></linearGradient></defs>'+oval(80,87,67,21,'#76361730')+dish+'</svg>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="232" viewBox="0 0 160 116">'+oval(80,87,67,21,'#76361730')+dish+'</svg>';
 }
 function sprite(markup){
   const img=new Image();
@@ -1324,7 +1338,7 @@ function sprite(markup){
   return img;
 }
 const plates=FOOD.map((_,i)=>sprite(foodArt(i)));
-const smile=sprite('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="40" viewBox="0 0 24 20"><ellipse cx="12" cy="10" rx="11" ry="9" fill="#ffd39c"/><path d="M5 9q2-5 4 0m6 0q2-5 4 0M9 12q3 5 6 0" fill="none" stroke="#672d19" stroke-width="1.6"/><g fill="#ff9371"><circle cx="5" cy="13" r="2"/><circle cx="19" cy="13" r="2"/></g></svg>');
+const smile=sprite('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="40" viewBox="0 0 24 20"><ellipse cx="12" cy="10" rx="11" ry="9" fill="#ffd39c"/><path d="M5 9q2-4 4-.6m6 0q2-4 4 .5M8 12q4 6 8-.5" fill="none" stroke-linecap="round" stroke="#633e2d" stroke-width="1.6"/><g fill="#ff9371"><circle cx="5" cy="13" r="2"/><circle cx="19" cy="13" r="2"/></g></svg>');
 function plate(i,x,y,w){
   const img=plates[i];
   if(img.naturalWidth) ctx.drawImage(img,x-w/2,y-w*.36,w,w*.72);
@@ -1354,6 +1368,11 @@ function mealScene(store,time){
     const x=eating?sx:257+(sx-257)*q, y=eating?sy-26:152+(sy-178)*q-12*Math.sin(q*Math.PI);
     const bites=eating&&!calm?Math.max(.38,Math.ceil(g.time*1.2)/4):1;
     const age=time*1000-(finishedAt.get(g)??-Infinity);
+    if(eating){
+      rr(x-21,y-6,6,13,3,'#fff5dc');path('#819590',1,[[x-21,y-3],[x-15,y-3]]);
+      rr(x+12,y+4,10,3,1,'#5a7968');
+      for(const dx of [14,17])path('#75432c',1.6,[[x+dx,y+9],[x+dx+2,y-10]]);
+    }
     plate(g.dish,x,y,(eating?32:42)*bites*(!calm&&age<320?1+.28*Math.sin(age/102):1));
     if(!eating)glint(x+15,y-11,calm?3:4+2*Math.sin(time*10),'#fff29a');
     if(!calm)for(let i=0;i<2;i++){
@@ -1372,7 +1391,7 @@ let lastSizzle=-10;
 function dishSound(id,serve){
   if(!audio||!masterGain||state.mute||simSilent||document.hidden||state.quiet||audio.state!=='running') return;
   const now=audio.currentTime;
-  if(serve){chime(9+id,now,.16,.045);return;}
+  if(serve){strike('bowl',now,.019,.84+id*.043);return;}
   if(now-lastSizzle<.3)return;
   lastSizzle=now;
   const seconds=[.14,.42,.36,.45,.16,.53,.2,.48,.28][id];
@@ -1380,7 +1399,7 @@ function dishSound(id,serve){
   const noise=buffer.getChannelData(0);
   for(let i=0;i<noise.length;i++){
     const t=i/noise.length;
-    noise[i]=(Math.random()-.5)*.22*(1-t)*Math.pow(Math.abs(Math.sin(t*(6+id))),[0,4,6].includes(id)?9:1);
+    noise[i]=(Math.random()-.5)*.102*(1-t)*Math.pow(Math.abs(Math.sin(t*(6+id))),[0,4,6].includes(id)?9:1);
   }
   const src=audio.createBufferSource(), filter=audio.createBiquadFilter();
   filter.type='bandpass';filter.frequency.value=[1200,4100,390,590,2600,5100,3200,3700,1800][id];
@@ -1494,7 +1513,7 @@ function tinyShop(area,store,time) {
       person(x+dx,y+24+j%2*4,time,j+area.cost%6,ROLES[j].color,false,-1,1,.5,true);
     }
   }
-  const label=open?area.name:'未開店';
+  const label=open?area.name:'準備中';
   rr(x-45,y+40,90,25,6,open?'#fff3d7ed':'#e6d8b6');text(label,x,y+47,9,'#6b513d');
   text(open?'+'+format(storeRate(store))+' / 秒':area.type,x,y+58,8,open?'#3a674b':'#745d49');
 }
@@ -1503,20 +1522,20 @@ function drawCity(time) {
   rr(12,0,45,H,12,'#91a275');rr(390,0,55,H,12,'#829482');
   for(let i=0;i<20;i++){const x=18+hash(i*5)*403,y=20+hash(i*7+1)*325;foliage(x,y,9+hash(i)*8,'#697f57',time);}
   for(const y of [117,239]){
-    rr(0,y-16,W,40,7,'#ede0bd');rr(0,y-11,W,31,5,'#a39a83');
+    const road=[[0,y],[93,y+7],[218,y+3],[302,y+8],[W,y+2]];path('#f1dfb8',40,road);path('#ab9a81',29,road);
     for(let x=8;x<430;x+=25) rr(x,y+4,12,2,1,'#e3d1aa');
   }
   rr(196,0,37,H,6,'#e3d3b3');rr(201,0,27,H,5,'#a39a83');
   for(let y=0;y<H;y+=23) rr(213,y,2,8,1,'#e3d1aa');
   path('#b3c6a0',11,[[379,0],[393,76],[382,162],[410,242],[403,358]]);
   path('#9cb6a0',5,[[379,0],[393,76],[382,162],[410,242],[403,358]]);
-  AREAS.forEach((area,i)=>tinyShop(area,state.stores[i],time));
+  AREAS.forEach((area,i)=>{tinyShop(area,state.stores[i],time);if(state.stores[i]) lantern(area.point[0]+47,area.point[1]-18,time,true);});
   for(let i=0;i<4;i++){const x=(time*22+i*121)%470-15,y=i%2?251:114;rr(x,y,19,10,4,['#c38260','#748a78','#c9a973','#a56857'][i]);rr(x+6,y+2,8,4,2,'#ebddbc');}
 }
 function celebrate(origin,large=false,flash=true,countOverride) {
-  if(flash){screenFlash=large?.55:.25;zoomBurst=large?.85:.40;}
+  if(flash){screenFlash=large?.28:.12;zoomBurst=large?.85:.40;}
   const cap=state.quiet||reducedLoad()?TUNING.quietParticles:TUNING.maxParticles;
-  const [x,y]=origin||[220,160], count=large?cap:Math.min(countOverride??18,cap);
+  const [x,y]=origin||[220,160], count=large?Math.min(20,cap):Math.min(countOverride??8,cap);
   for(let i=0;i<count;i++){
     if(particles.length>=cap) particles.shift();
     particles.push({x,y,vx:(hash(i*3+performance.now())-.5)*(large?270:110),vy:-45-hash(i*7+19)*135,life:.35+hash(i*4+15)*.7,color:['#fde7a1','#e39a76','#b9c894','#f6d0a2','#eebfbb'][i%5]});
@@ -1589,7 +1608,7 @@ function renderMap(now,dt) {
   const cycle=(state.elapsed/TUNING.daySeconds)%1;
   const dark=clamp((Math.sin((cycle-.41)*2*Math.PI)+.1)*.38,0,.39);
   if(dark>.02){
-    ctx.globalAlpha=dark;ctx.fillStyle='#282b52';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
+    ctx.globalAlpha=dark;ctx.fillStyle='#233e50';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
     const grade=selected().grade;
     const x=grade?88-grade*4:109, y=grade?132-grade*3:134;
     const lights=tab==='city'?state.stores.map(s=>AREAS[s.id].point):[[48,210],[391,210],[x,y],[W-x,y],[220,y-36]];
@@ -1598,6 +1617,13 @@ function renderMap(now,dt) {
       ctx.globalAlpha=dark*2.2;oval(x,y,30,26,glow);ctx.globalAlpha=1;
     }
   }
+  const dusk=Math.max(0,1-Math.abs(cycle-.41)*9);
+  if(dusk){ctx.fillStyle='rgba(201,83,35,'+dusk*.23+')';ctx.fillRect(0,0,W,H);}
+  if(dark>.18){
+    oval(322,40,12,12,'#fff3c2');oval(318,37,10,10,'#626552');
+  }else if(!reducedLoad()){
+    for(let i=0;i<14;i++)oval(hash(i+79)*W,hash(i+34)*H+(state.quiet?0:Math.sin(time+i)*4),18,6,'#ffefad24');
+  }
   if(tab!=='city' && selected().grade===4) flagshipLights(selected(),time,dark);
   const power=powerLevel();
   const glitter=state.quiet?3:reducedLoad()?6:6+2*power;
@@ -1605,7 +1631,7 @@ function renderMap(now,dt) {
     const seed=hash(i*10+2), x=(hash(i*7)*W+time*(4+seed*3))%W;
     const y=258-(hash(i*12)*192+time*(i%3+1))%208;
     ctx.globalAlpha=.18+(1+Math.sin(time*2+i))*.25;
-    glint(x,y,2+seed*2+power*.13,power>=4?'#ffe073':'#fff0b5');
+    oval(x,y,1+seed,1+seed,'#fff4ca');
   }
   ctx.globalAlpha=1;
   if(tab!=='city') drawCollection(time);
@@ -1696,8 +1722,8 @@ const medals=[
   ['一日千秋','料理を1,000食販売',()=>state.orders>=1000],['はじめての給料日','従業員を1人雇う',()=>staffTotal()>=1],
   ['三人寄れば','従業員を3人雇う',()=>staffTotal()>=3],['にぎやかな厨房','従業員を10人雇う',()=>staffTotal()>=10],
   ['街の雇用主','従業員を25人雇う',()=>staffTotal()>=25],['包丁とまな板','設備を合計3個にする',()=>equipmentTotal()>=3],
-  ['十二の工夫','設備を合計12個にする',()=>equipmentTotal()>=12],['もう一品','メニューを3品解放',()=>state.menu.filter(Boolean).length>=3],
-  ['お品書き完成','メニューを全品解放',()=>state.menu.every(Boolean)],['おにぎり名人','おにぎりの熟練度を5にする',()=>masteryLevel(0)>=5],
+  ['十二の工夫','設備を合計12個にする',()=>equipmentTotal()>=12],['もう一品','メニューを3品追加',()=>state.menu.filter(Boolean).length>=3],
+  ['お品書き完成','メニューを全品追加',()=>state.menu.every(Boolean)],['おにぎり名人','おにぎりの熟練度を5にする',()=>masteryLevel(0)>=5],
   ['評判の店','評判50に到達',()=>state.stores.some(s=>rep(s)>=50)],['ひるまちの名店','評判90に到達',()=>state.stores.some(s=>rep(s)>=90)],
   ['壁と屋根','小さな食堂に改装',()=>maxGrade()>=1],['街のランドマーク','旗艦店に改装',()=>maxGrade()>=4],
   ['のれんがふたつ','2号店を開店',()=>state.stores.length>=2],['街角のチェーン','全エリアに出店',()=>state.stores.length===AREAS.length],
@@ -1715,7 +1741,7 @@ function checkAchievements() {
   if(earned.length){
     const tickets=earned.length*LOTTERY.perMedal;
     state.collection.tickets+=tickets;
-    notify('まかない券 +'+tickets+' · '+earned.join(' ／ '));
+    notify('ありがとう！ まかない券 +'+tickets+' · '+earned.join(' ／ '));
     celebrate(null,earned.length>1);
     sound('level');
   }
@@ -1793,14 +1819,14 @@ function shower(large=false) {
   (win||document.body).append(host);
   host.replaceChildren();
   if(!host.animate) return;
-  const amount=state.quiet||reducedLoad()?6:large?54:26;
+  const amount=state.quiet||reducedLoad()?2:large?15:8;
   for(let i=0;i<amount;i++){
     const part=document.createElement('i');
     part.style.left=(1+Math.random()*96)+'%';
     if(i%4===0){
       part.className='gold';
-      part.textContent='¥';
-    }else part.style.background=['#e97451','#ffd66d','#8bceb2','#e38fb4','#fae9b3'][i%5];
+      part.textContent='福';
+    }else part.style.background=['#eca799','#e8b1a8','#f6d8c6','#d89284','#e7b4ab'][i%5];
     host.append(part);
     const drift=(Math.random()-.5)*170;
     const fall=part.animate([
@@ -1839,6 +1865,14 @@ function updateCollectionButton(){
 function itemEffect(item,n){
   return item.stat+' +'+percentFor(item,n)+'%';
 }
+function charm(item){
+  const art=[
+    '<path fill="#ab4332" d="M5 36Q-1 19 11 7Q24-3 38 8Q49 18 43 37Q23 49 5 36Z"/><ellipse cx="24" cy="18" rx="15" ry="11" fill="#fce7bf"/><path d="M13 15l7 2m8 0 7-3M16 20h2m12 0h2M18 32l6 6 6-6"/>',
+    '<path fill="#fff2cf" d="M8 42Q1 34 7 20L8 5L19 11L29 10L40 4L41 22Q49 40 38 43Z"/><path d="M11 28Q23 35 37 27" stroke="#a63725" stroke-width="5"/><path d="M11 20q4-6 8 0m8 0q4-6 8 0M20 23q3 5 6 0"/><circle fill="#dbad4e" cx="24" cy="34" r="5"/>',
+    '<path d="M6 42L8 17L16 9H32L40 16L41 43Z" fill="#365669"/><path d="M23 12C-3 -3 22 -2 24 10C35 -8 47 6 23 12Z" fill="#d8ac54"/><text x="14" y="35" fill="#fff4cf" stroke="none" font-size="20">福</text>'
+  ];
+  return '<svg viewBox="0 0 48 48" stroke="#553621" stroke-width="2.2" fill="none" stroke-linecap="round">'+art[RELICS.indexOf(item)%3]+'</svg>';
+}
 function choiceButtons(box,index,confirm,choose){
   box.replaceChildren();
   confirm.disabled=true;
@@ -1846,7 +1880,7 @@ function choiceButtons(box,index,confirm,choose){
     const n=state.collection.relics[item.id]||0;
     const button=document.createElement('button'), title=document.createElement('b');
     const icon=document.createElement('span'), amount=document.createElement('small');
-    icon.innerHTML=svg('relic');icon.style.filter='hue-rotate('+RELICS.indexOf(item)*47+'deg)';title.textContent=item.name;
+    icon.innerHTML=charm(item);title.textContent=item.name;
     const effect=document.createElement('em');
     amount.textContent=item.stat;
     effect.textContent=(n?'+'+percentFor(item,n)+' → ':'')+'+'+percentFor(item,n+1)+'%';
@@ -1881,23 +1915,23 @@ function renderAlbum(next){
   $('retro').hidden=!relics||index<0;
   if(!$('retro').hidden){
     retroRelic=null;
-    put($('retro-title'),'第'+(index+1)+'章のクリア特典を1つ選ぼう');
+    put($('retro-title'),'第'+(index+1)+'章のお礼を1つ選ぼう');
     choiceButtons($('retro-options'),index,$('retro-claim'),item=>retroRelic=item);
   }
   const bag=state.collection[next], catalog=relics?RELICS:DECOR;
-  put($('owned-summary'),(relics?'手持ちのレリック':'店の装飾')+'　'+Object.keys(bag).length+' / '+catalog.length+' 種');
+  put($('owned-summary'),(relics?'手持ちの縁起物':'店の装飾')+'　'+Object.keys(bag).length+' / '+catalog.length+' 種');
   const list=$('owned-list');
   list.replaceChildren();
   if(!Object.keys(bag).length) {
     const msg=document.createElement('p');
-    msg.textContent=relics?'章クリアや福引で手に入れよう。効果は全店で自動的に発動します。':'福引で当たると、お店の前に飾られます。';
+    msg.textContent=relics?'章を終えるか、福引で手に入るよ。どのお店にも福が来るで。':'福引で当たると、お店の前に飾っとくね。';
     list.append(msg);
   }
   for(const item of catalog){
     const n=bag[item.id];
     if(!n) continue;
-    const row=createRow(list,item.name,item.icon);
-    if(relics) row.node.firstChild.innerHTML=svg('relic');
+    const row=createRow(list,item.name);
+    if(relics) row.node.firstChild.innerHTML=charm(item);
     put(row.detail,relics?itemEffect(item,n):'全店に設置済み'+(n>1?' · きらめき付き':''));
     const rank=document.createElement('b');
     rank.textContent='×'+n;
@@ -1928,19 +1962,19 @@ function renderLottery(){
   const prize=lastPrize;
   $('lottery-stage').classList.toggle('opened',!!prize);
   $('lottery-stage').classList.toggle('rare',!!prize?.rare);
-  if(prize?.kind==='レリック') $('prize-icon').innerHTML=svg('relic');
-  else put($('prize-icon'),prize?.icon||'');
+  if(prize?.kind==='縁起物') $('prize-icon').innerHTML=charm(RELIC_BY_ID[prize.id]);
+  else put($('prize-icon'),prize?.kind?.[0]||'');
   put($('prize-tag'),prize?(prize.rare?'大当たり！':'当たり！')+' · '+prize.kind:'ひるまち商店街');
   put($('prize-name'),prize?.title||'ひるまちの福だま');
-  put($('prize-detail'),prize?.note||'従業員・レリック・装飾のどれかが登場');
+  put($('prize-detail'),prize?.note||'仲間、縁起物、飾り。何が出るかな？');
   const available=c.tickets>0;
-  $('roll').disabled=rolling||!available;
-  put($('roll'),rolling?'開封中…':available?'まかない券 1 枚で引く':'章や実績を達成して券を集めよう');
-  put($('pity-label'),'大当たり確定まであと '+(LOTTERY.guarantee-c.pity)+' 回　·　通算 '+c.draws+' 回');
+  $('wheel').disabled=$('roll').disabled=rolling||!available;
+  put($('roll'),rolling?'からから…':available?'まかない券 1 枚で回す':'章や実績で券がもらえるよ');
+  put($('pity-label'),'大当たりまで最長あと '+(LOTTERY.guarantee-c.pity)+' 回　·　通算 '+c.draws+' 回');
   const track=$('pity-track');
   if(!track.childElementCount) for(let i=0;i<LOTTERY.guarantee;i++) track.append(document.createElement('i'));
   Array.from(track.children).forEach((el,i)=>el.classList.toggle('filled',i<c.pity));
-  put($('draw-rules'),'章クリアで'+LOTTERY.perChapter+'枚、実績で'+LOTTERY.perMedal+'枚。大当たりは毎回'+Math.round(LOTTERY.rareChance*100)+'%、'+LOTTERY.guarantee+'回以内に必ず登場。特別な従業員かアイテム2個を獲得。従業員は'+AREAS[selected().id].name+'に配属されます。');
+  put($('draw-rules'),'ひと章ごとに'+LOTTERY.perChapter+'枚、実績で'+LOTTERY.perMedal+'枚。大当たりは毎回'+Math.round(LOTTERY.rareChance*100)+'%、'+LOTTERY.guarantee+'回以内に必ず登場。特別な仲間か品物がふたつ。仲間は'+AREAS[selected().id].name+'で働くよ。');
 }
 const drawOne=list=>list[Math.floor(Math.random()*list.length)];
 function drawPrize(){
@@ -1951,18 +1985,19 @@ function drawPrize(){
   let prize;
   if(category==='worker'){
     const i=Math.floor(Math.random()*ROLES.length);
-    prize={kind:'従業員',icon:ROLES[i].icon,title:ROLES[i].name,note:awardWorker(selected(),i,rare)};
+    prize={kind:'従業員',title:ROLES[i].name,note:awardWorker(selected(),i,rare)};
   }else{
     const relic=category==='relic';
     const item=drawOne(relic?RELICS:DECOR);
     const bag=relic?c.relics:c.decorations;
     const n=bag[item.id]=(bag[item.id]||0)+amount;
-    prize={kind:relic?'レリック':'装飾',icon:item.icon,title:item.name+' ×'+amount,
+    prize={kind:relic?'縁起物':'装飾',id:item.id,title:item.name+' ×'+amount,
       note:relic?itemEffect(item,n):'全店に飾りました'+(n>1?' · きらめき付き':'')};
   }
   c.tickets--;c.draws++;c.pity=rare?0:c.pity+1;
   return {...prize,rare};
 }
+$('wheel').onclick=()=>$('roll').click();
 $('roll').addEventListener('click',()=>{
   if(rolling || !$('collection').open || !state.collection.tickets) return;
   rolling=true;
@@ -1994,7 +2029,7 @@ function checkSalesReward(){
   const coins=Math.round(Math.max(CAMPAIGN.minRate,currentRate||projectedRate())*PACE.checkpointSeconds*factor('bonus'));
   state.money=Math.min(LIMIT,state.money+coins);
   if(!document.querySelector('dialog[open]')){
-    banner('通算'+exactCount(state.orders)+'食！　+'+format(coins)+' コイン','あと'+exactCount(goal[3]-state.orders)+'食で目標達成');
+    banner('ありがとう！ 通算'+exactCount(state.orders)+'食！　+'+format(coins)+' コイン','あと'+exactCount(goal[3]-state.orders)+'食でひと区切り');
     shower();sound('goal');
   }
 }
@@ -2017,17 +2052,18 @@ function completeGoals() {
     sound('goal');
     if(goal){
       const rewardTime=Math.round(minutes*factor('bonus')*100)/100;
-      banner('目標達成！　+'+format(payment)+' コイン',won.length>1?won.length+'件 · 売上 '+rewardTime+'分ぶんずつ':'売上 '+rewardTime+'分ぶん');
+      banner('ありがとう！　+'+format(payment)+' コイン',won.length>1?won.length+'件 · 売上 '+rewardTime+'分ぶんずつ':'売上 '+rewardTime+'分ぶん');
       shower();
     }
   }
   if(!goal) {
+    put($('memo'),journals[powerLevel()]);
     put($('win-kicker'),'第'+(powerLevel()+1)+'章　'+chapter.title);
-    if(chapter.icon==='⭐') $('reward-icon').innerHTML=svg('star');else put($('reward-icon'),chapter.icon);
+    put($('reward-icon'),'御礼');
     put($('reward-name'),chapter.power+'！');
     put($('reward-info'),chapter.detail);
     const bonus=state.journey.lastBonus;
-    put($('win-bonus'),bonus?'目標達成！　+'+format(bonus)+' コイン獲得':'小目標の報酬は受取済みです');
+    put($('win-bonus'),bonus?'ありがとう！　+'+format(bonus)+' コインのお礼':'おおきに、お礼は渡してあるよ');
     prepareChoices(powerLevel());
     const modal=$('chapter-win');
     modal.showModal();vibrate(32);
@@ -2138,7 +2174,7 @@ function roadMap() {
     section.className='chapter'+(active?' current':'');
     const header=document.createElement('h3'), phase=document.createElement('span');
     header.textContent='第'+(index+1)+'章　'+chapter.title;
-    phase.textContent=finished?'達成済み':active?'進行中':index===powerLevel()+1?'次の章':'未開放';
+    phase.textContent=finished?'花まる':active?'いまここ':index===powerLevel()+1?'次の章':'この先';
     header.append(phase);
     const goals=document.createElement('ul');
     for(const goal of chapter.goals){
@@ -2148,11 +2184,11 @@ function roadMap() {
       const current=activeGoal()===goal;
       li.className=done?'complete':current?'active':'';
       li.textContent=(done?'✓ ':current?'▶ ':'○ ')+name;
-      count.textContent=done?'達成':exactCount(Math.min(metric(type),value))+' / '+exactCount(value);
+      count.textContent=done?'花まる':exactCount(Math.min(metric(type),value))+' / '+exactCount(value);
       li.append(count);goals.append(li);
     }
     const bonus=document.createElement('p');
-    bonus.className='bonus';bonus.textContent=chapter.icon+' '+(finished?'獲得済み':'章の報酬')+'　'+chapter.power;
+    bonus.className='bonus';bonus.textContent=(finished?'受取済':'章のお礼')+'　'+chapter.power;
     section.append(header,goals,bonus);list.append(section);
   });
 }
@@ -2228,15 +2264,15 @@ function helpServe(store) {
   const work=store.tasks.find(t=>t.owner);
   const tutorial=state.journey.tutorial<3;
   const prefix=step=>tutorial?step+'/3　':'';
-  if(work) return instruction('shop',null,['調理中です。もうすぐ完成！','お席にお届け中…','お会計中…','食材の搬入中…'][work.role]);
-  if(jobTarget(store,2)) return instruction('shop',$('serve'),prefix(3)+'「お会計」で売上を受け取ろう');
+  if(work) return instruction('shop',null,['もうすぐできるよ','お席にお届け中…','お会計中…','食材の搬入中…'][work.role]);
+  if(jobTarget(store,2)) return instruction('shop',$('serve'),prefix(3)+'「お会計」で売上を受け取ろか');
   if(jobTarget(store,1)) return instruction('shop',$('serve'),prefix(2)+'右下の「料理を運ぶ」をタップ');
-  if(tutorial && store.queue.some(g=>g.stage==='eat')) return instruction('shop',null,'お食事中。次はお会計です');
+  if(tutorial && store.queue.some(g=>g.stage==='eat')) return instruction('shop',null,'お食事中。次はお会計やね');
   if(jobTarget(store,0)) return instruction('shop',$('cook'),prefix(1)+'下の「調理する」をタップ');
   if(lowStock(store)!==undefined && !store.delivery && !roleCapacity(store,3)){
     return instruction('shop',quickSupply,'「仕入れる」で無料補充しよう');
   }
-  if(store.queue.some(g=>g.stage==='eat')) return instruction('shop',null,'お食事中。もうすぐお会計です');
+  if(store.queue.some(g=>g.stage==='eat')) return instruction('shop',null,'もうすぐお会計やね');
   return instruction('shop',null,tutorial?'お客さんが来たら「調理する」':'お客さんの注文を待とう');
 }
 function recommend(goal) {
@@ -2245,18 +2281,18 @@ function recommend(goal) {
   const canHire=i=>allowedStaff(shop,i)&&money>=priceUp(ROLES[i].cost*(1+shop.id*.36),shop.staff[i].n);
   const fullyAuto=[0,1,2,3].every(i=>roleCapacity(shop,i)>0);
   if(type==='rice' && shop.menu!==0) return instruction('menu',foodUI[0].use,'メニューでおにぎりを提供しよう');
-  if(type==='cooks' && canHire(0)) return instruction('staff',staffUI[0].hire,'従業員 → 調理担当を雇用');
+  if(type==='cooks' && canHire(0)) return instruction('staff',staffUI[0].hire,'従業員 → 調理担当を迎える');
   if(type==='team'){
     const index=[0,2,3,4,1].find(i=>!shop.staff[i].n);
-    if(index!==undefined && canHire(index)) return instruction('staff',staffUI[index].hire,'従業員 → '+ROLES[index].name+'を雇用');
+    if(index!==undefined && canHire(index)) return instruction('staff',staffUI[index].hire,'従業員 → '+ROLES[index].name+'を迎える');
     if(index!==undefined && [0,1,2].every(i=>roleCapacity(shop,i)) && !jobTarget(shop,0) && lowStock(shop)===undefined){
       const missing=Math.max(ROLES[index].unlock-state.total,Math.ceil(ROLES[index].cost*(1+shop.id*.36))-money);
-      if(missing>0) return instruction('shop',null,ROLES[index].name+'の雇用まであと'+format(missing)+'コイン');
+      if(missing>0) return instruction('shop',null,ROLES[index].name+'を迎えるまであと'+format(missing)+'コイン');
     }
   }
   if(type==='dishes'||type==='rebuiltDishes'){
     const i=state.menu.indexOf(false), dish=FOOD[i];
-    if(dish && money>=dish.cost && state.total>=dish.unlock) return instruction('menu',foodUI[i].buy,'メニュー → '+dish.name+'を解放');
+    if(dish && money>=dish.cost && state.total>=dish.unlock) return instruction('menu',foodUI[i].buy,'メニュー → '+dish.name+'を追加');
   }
   if(type==='fixtures'||type==='rep'){
     const i=type==='rep'?5:shop.equipment[1]?3:1;
@@ -2281,7 +2317,7 @@ function recommend(goal) {
     }
     const next=state.stores.find(s=>!s.manager);
     if(next && money>=managerPrice(next.id)&&state.total>=2200){
-      return instruction('city',branchUI[next.id].manager,'街 → '+AREAS[next.id].name+'に店長を雇用');
+      return instruction('city',branchUI[next.id].manager,'街 → '+AREAS[next.id].name+'に店長を迎える');
     }
   }
   if(type==='rounds' && starReward()) return instruction('city',prestigeButton,'街 → 暖簾分けで星を受け取ろう');
@@ -2390,20 +2426,18 @@ function renderGoal(){
     const fraction=(group.filter(completed).length+(i===journey.claimed?portion:0))/group.length;
     fill.style.width=100*fraction+'%';
   });
-  if(chapter?.icon==='⭐'){
-    if(!$('goal-stamp').firstElementChild) $('goal-stamp').innerHTML=svg('star');
-  }else put($('goal-stamp'),chapter?.icon||'🏆');
-  put($('chapter-label'),chapter?'いまの目標　·　第'+(journey.claimed+1)+'章 '+chapter.title:'全'+CHAPTERS.length+'章クリア');
+  put($('goal-stamp'),'一二三四五六七八九'[journey.claimed]||'福');
+  put($('chapter-label'),chapter?'いまの目標 · 第'+(journey.claimed+1)+'章　ありがとう！':'全'+CHAPTERS.length+'章、ありがとう');
   const opening=goal?.[0]==='flagship' && progress===target && performance.now()<flagshipUntil;
-  put($('goal-name'),opening?'旗艦店オープン！':goal?goal[1]:chapter?'章の報酬を受け取ろう':'全国チェーン達成！');
-  put($('goal-count'),goal?exactCount(progress)+' / '+exactCount(target):'達成');
+  put($('goal-name'),opening?'旗艦店オープン！':goal?goal[1]:chapter?'章のお礼を受け取ろう':'全国へ、ありがとう！');
+  put($('goal-count'),goal?exactCount(progress)+' / '+exactCount(target):'花まる');
   $('goal-progress').value=progress/target;
   put($('power-rate'),format(projectedRate())+'/秒');
   guide=goal&&!opening?recommend(goal):null;
-  const hint=opening?'第6章クリア！ 新しい力が届きます':guide?.hint||(chapter?'新しい力が待っています':'暖簾分けでさらに強くなろう');
-  put($('goal-hint'),deferredReward?'タップして報酬を受け取ろう':hint);
+  const hint=opening?'第6章、よう頑張ったね':guide?.hint||(chapter?'お礼が届いてるよ':'暖簾分けでさらに強くなろう');
+  put($('goal-hint'),deferredReward?'タップしてお礼を受け取ろう':hint);
   put($('next-treat'),chapter?'次の楽しみ　'+chapter.power:'次の楽しみ　星を集めて暖簾分け');
-  if(deferredReward) put($('goal-name'),deferredReward==='welcome'?'留守中の売上を受け取ろう':'章の報酬を受け取ろう');
+  if(deferredReward) put($('goal-name'),deferredReward==='welcome'?'留守中の売上を受け取ろか':'章のお礼を受け取ろう');
   const mark=guide && (tab===guide.page?guide.button:document.querySelector('[data-tab="'+guide.page+'"]'));
   if(highlighted!==mark){
     highlighted?.classList.remove('guide');
@@ -2491,11 +2525,11 @@ function improve() {
       sound('flagship');
       shower(true);
     }
-  },null,true,'改装完了 · '+next[0]);
+  },null,true,'新しい店構えやね · '+next[0]);
 }
 function buyDish(i) {
   if(state.menu[i]||state.total<FOOD[i].unlock) return;
-  mutate(FOOD[i].cost,()=>{state.menu[i]=true;},[275,146],true,'新メニュー · '+FOOD[i].name);
+  mutate(FOOD[i].cost,()=>{state.menu[i]=true;},[275,146],true,'お品書きに仲間入り · '+FOOD[i].name);
 }
 function chooseDish(i) {
   if(!state.menu[i]) return;
@@ -2512,7 +2546,7 @@ const ingredientOpen=i=>FOOD.some((f,k)=>state.menu[k]&&f.ingredient===i);
 function supply(i) {
   const store=selected();
   if(!ingredientOpen(i)||!startTask(store,3,0,true,i)) return;
-  notify(STOCK[i][0]+'を搬入しています');save();renderUI();
+  notify(STOCK[i][0]+'を運んでるよ');save();renderUI();
 }
 function openStore(i) {
   if(i!==state.stores.length||state.total<AREAS[i].unlock) return;
@@ -2538,9 +2572,9 @@ function manualJob(role) {
   if(role===1 && jobTarget(store,2)) role=2;
   if(startTask(store,role,0,true)){save();renderUI();}
 }
-function createRow(parent,title,icon,extra='') {
-  const node=document.createElement('article');node.className='row '+extra;
-  const tile=document.createElement('span');tile.className='tile-icon';tile.textContent=icon;tile.setAttribute('aria-hidden','true');
+function createRow(parent,title,extra='') {
+  const node=document.createElement('article');node.style.setProperty('--tilt',(hash(title.charCodeAt(0)+parent.childElementCount)*2.1-1.05)+'deg');node.className='row '+extra;
+  const tile=document.createElement('span');tile.className='tile-icon';tile.textContent=title.slice(0,1);tile.setAttribute('aria-hidden','true');
   const main=document.createElement('div');main.className='main';
   const name=document.createElement('strong');name.textContent=title;
   const detail=document.createElement('small');
@@ -2576,7 +2610,7 @@ const teamGuide=document.createElement('details');
 teamGuide.className='team-guide';
 const teamTitle=document.createElement('summary');
 const teamHelp=document.createElement('p');
-teamHelp.textContent='働くと経験値がたまります。Lv.2でエプロン、Lv.3で帽子、Lv.5で金の名札。各職種の偶数人目は「段取り上手」で、経験値が'+CAREER.coordinatorXP+'倍になります。';
+teamHelp.textContent='働くほど腕が上がるよ。Lv.2でエプロン、Lv.3で帽子、Lv.5で金の名札。各職種の偶数人目は「段取り上手」で、経験値が'+CAREER.coordinatorXP+'倍になるよ。';
 teamGuide.append(teamTitle,teamHelp);
 const pairRows=CAREER.pairs.map(pair=>{
   const line=document.createElement('div');
@@ -2594,6 +2628,45 @@ function renderTeamGuide(store) {
     put(status,active?'発動 +'+CAREER.synergyPrice+'%':'未発動');
   });
 }
+const journals=[
+  `おにぎりを握る手が、少し震えた。\n最初のお客さんが、もうひとつ、と。
+あの笑顔、忘れんとこ。`,
+  `小さな食堂に、椅子を並べた。
+窓ぎわの一席が、もう誰かの定位置。
+明日は花でも飾ろうか。`,
+  `今日ものれんの先に人の列。
+待ってくれた子に、湯のみを渡した。
+「また来るね」が何よりや。`,
+  `ふたつの店で、同じだしの香り。
+向こうの通りからも笑い声がした。
+帰り道が少し長く、楽しくなった。`,
+  `「いつもの」が通じるようになった。
+台所で顔を見合わせて、にやり。
+この街の味になってきたかな。`,
+  `旗艦店の灯りが、川に映った。\n最初の屋台の看板も連れてきた。
+大きな店でも、ひと皿ずつやね。`,
+  `今日はのれんを分ける日。
+使い込んだ杓子を、一本渡した。
+今度はお客で行くからね。`,
+  `二代目の握るおにぎりは少し丸い。
+頬ばると、ちょうどいい塩加減。
+おかわり、と声が出た。`,
+  `全国から届いた便りを広げた。
+どの店にも、誰かのいつもの席。
+明日も炊きたてを用意しよう。`
+];
+function showPages(){
+  const count=powerLevel();
+  if($('pages').childElementCount===count)return;
+  $('pages').replaceChildren(...journals.slice(0,count).map((entry,i)=>{
+    const page=document.createElement('details'),title=document.createElement('summary'),body=document.createElement('p');
+    title.textContent='店主の日記　其の'+(i+1)+'　'+CHAPTERS[i].title;
+    body.textContent=entry;page.append(title,body);return page;
+  }));
+}
+const introductions=['朝に強い「一番だし、任せてね」','気配り上手「お茶、おかわりいかが？」','几帳面「小銭はそろえておくね」','目利き「今朝の野菜、ええ色やね」','きれい好き「床までぴかぴかや」'];
+const regulars=['早起きのフミさん「朝はやっぱりここやね」','食いしん坊の健くん「大盛り、いける？」','のんびり屋の春さん「この席、落ち着くわぁ」'];
+const tasting=['炊きたてを、ふんわり。','鉄板の端の、おこげが自慢。','玉ねぎがとろけるまで。','最後のひと口まで熱々。','朝いちばんの魚を握ったよ。','じゅわっと、肉汁たっぷり。','小鉢にも海の幸を少しずつ。','商店街のおいしいとこ取り。','今夜はとっておきの器で。'];
 function renderWorkers(store,role,roster) {
   const team=store.staff[role];
   roster.parentElement.hidden=!team.n;
@@ -2603,14 +2676,25 @@ function renderWorkers(store,role,roster) {
     let line=roster.children[slot];
     if(!line){
       line=document.createElement('div');
-      line.innerHTML='<span class="portrait"></span><b></b><span></span><progress></progress><small></small>';
+      line.innerHTML='<span class="portrait"></span><b></b><span></span><progress></progress><small></small><em></em>';
       roster.append(line);
     }
     const [face,name,skill,bar,xp]=line.children;
     const level=workerLevel(person), next=CAREER.thresholds[level], base=CAREER.thresholds[level-1];
     const title=workerName(store,role,slot);
     line.classList.toggle('rare',person.rare);
-    put(face,FACES[(slot+role*2)%FACES.length]);
+    const look=(role+slot)%introductions.length;
+    if(face.dataset.look!==String(look)){
+      face.dataset.look=look;
+      const hair=['#604132','#422f24','#9b5735','#524039','#74563b'][look];
+      face.innerHTML=`<svg viewBox="0 0 36 38" aria-hidden="true"><path d="M2 37Q5 20 19 25Q30 23 34 37" fill="#476558"/>
+        <path d="M4 21Q0 2 16 2Q34 0 32 21L28 28H7Z" fill="${hair}"/>
+        <ellipse cx="18" cy="18" rx="12" ry="11" fill="#f4c493"/>
+        <path d="${look%2?'M5 17Q5 -4 28 8Q26 14 18 9Q12 15 5 17':'M5 16Q8 -6 29 11L30 16L22 11L21 15Z'}" fill="${hair}"/>
+        <path d="M11 19q2-4 4 0m6 0q2-4 4 0M15 22q3 4 6 0" stroke="#583426" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+        <path d="M9 22h4m10 0h4" stroke="#dc8765" stroke-width="2"/></svg>`;
+    }
+    put(line.lastChild,introductions[look]);
     put(name,(person.rare?'★ ':'')+title+' Lv.'+level);
     put(skill,CAREER.skills[person.skill]+' · 速度 +'+workerSpeed(person)+'%');
     bar.max=next?next-base:1;
@@ -2620,63 +2704,67 @@ function renderWorkers(store,role,roster) {
   });
 }
 const staffUI=ROLES.map((r,i)=>{
-  const row=createRow($('staff-list'),r.name,r.icon,'staff-card'), group=buttons(row.node);
+  const row=createRow($('staff-list'),r.name,'staff-card'), group=buttons(row.node);
   const roster=document.createElement('div');
   const details=document.createElement('details');
-  details.innerHTML='<summary>特技・経験値を見る</summary>';
+  details.innerHTML='<summary>仲間のひとこと・特技・経験値</summary>';
   details.className='roster-fold';
   roster.className='team-roster';details.append(roster);row.node.append(details);
   return {...row,roster,hire:action(group,()=>hire(i),true),speed:action(group,()=>train(i,'speed'),true),quality:action(group,()=>train(i,'quality'),true)};
 });
-const gradeUI=createRow($('equipment-list'),'店舗改装','🏠');
+const gradeUI=createRow($('equipment-list'),'店舗改装');
 gradeUI.buy=action(gradeUI.node,improve);
 const equipUI=EQUIPMENT.map((e,i)=>{
-  const row=createRow($('equipment-list'),e.name,e.icon);return {...row,buy:action(row.node,()=>equip(i),true)};
+  const row=createRow($('equipment-list'),e.name);row.node.firstChild.textContent=['火','台','冷','席','勘定','看板','緑'][i];return {...row,buy:action(row.node,()=>equip(i),true)};
 });
 const foodUI=FOOD.map((dish,i)=>{
-  const row=createRow($('food-list'),dish.name,dish.icon,'food-card');
+  const row=createRow($('food-list'),dish.name,'food-card');
   const group=buttons(row.node);row.node.firstChild.replaceChildren(plates[i]);
   plates[i].alt='';
+  const note=document.createElement('span');note.className='aside';note.textContent=tasting[i];row.name.after(note);
   const price=document.createElement('b');row.detail.before(price);
   return {...row,price,buy:action(group,()=>buyDish(i)),use:action(group,()=>chooseDish(i))};
 });
-const stockUI=STOCK.map(([name,icon],i)=>{
-  const row=createRow($('stock-list'),name,icon), group=buttons(row.node);
+const stockUI=STOCK.map(([name],i)=>{
+  const row=createRow($('stock-list'),name), group=buttons(row.node);
   return {...row,buy:action(group,()=>supply(i)),rank:action(group,()=>rank(i),true)};
 });
 const branchUI=AREAS.map((area,i)=>{
-  const row=createRow($('branch-list'),area.name,'📍','food-card'),group=buttons(row.node);
+  const row=createRow($('branch-list'),area.name,'food-card'),group=buttons(row.node);
   return {...row,buy:action(group,()=>openStore(i)),visit:action(group,()=>chooseStore(i)),manager:action(group,()=>hireManager(i))};
 });
-const prestigeUI=createRow($('prestige'),'暖簾分け','⭐','food-card');
+const prestigeUI=createRow($('prestige'),'暖簾分け','food-card');
 prestigeUI.node.firstChild.innerHTML=svg('star');
 const prestigeButton=action(buttons(prestigeUI.node),()=>{
   if(deferredReward){deferredReward='';welcome();renderUI();return;}
   const reward=starReward();if(!reward) return;
-  $('prestige-summary').textContent='星を '+format(reward)+' 個受け取ります。店舗・雇用・今周回の売上は初期状態に戻り、福引で加入した従業員も対象です。レリック・装飾・まかない券・目標・章の力・全国展開・累計記録・実績・星は引き継ぎます。星ごとに初期資金、基本価格、回転速度が育ちます。';
+  $('prestige-summary').textContent='星を '+format(reward)+' 個もらって、屋台から出直そか。お店と仲間（福引の仲間も）、今周の売上は最初に戻るよ。縁起物・飾り・まかない券・目標・章の力・全国展開・累計記録・実績・星はそのまま。星が増えると、元手・料理の値段・店の回転も上がるよ。';
   $('prestige-dialog').showModal();
 });
-const supplyUI=createRow($('shop-lines'),'食材の搬入','🚚');
+const supplyUI=createRow($('shop-lines'),'食材の搬入');
 const quickSupply=action(supplyUI.node,()=>{
   const s=selected(), ingredient=lowStock(s)??FOOD[s.menu].ingredient;
   supply(ingredient);
 });
-const shopsUI=createRow($('shop-lines'),'営業の様子','🏮');
+const shopsUI=createRow($('shop-lines'),'営業の様子');
 const recordUI=medals.map(([name,desc],i)=>{
-  const row=createRow($('achievements'),name,'🏅');
+  const row=createRow($('achievements'),name);
   put(row.detail,desc+' · 報酬 '+format(medalReward(i)));
   const status=document.createElement('span');status.className='earned';row.node.append(status);
   return {...row,status};
 });
+const spots=[[50,32],[151,32],[286,31],[149,76],[275,68],[173,104],[54,66]];
+$('marks').innerHTML=spots.map(([x,y])=>`<text x="${x}" y="${y}"></text>`).join('');
 function renderUI() {
   document.body.classList.toggle('light',reducedLoad());
   updateCollectionButton();
   const store=selected(), menu=FOOD[store.menu], cash=state.money;
   const owner=store.tasks.find(t=>t.owner);
   incomeWindow();badges(store,cash);
+  if(tab==='equipment')EQUIPMENT.forEach((e,i)=>put($('marks').children[i],e.name+' ×'+store.equipment[i]));
   put($('map-name'),tab==='city'?'ひるまち全域':AREAS[store.id].name);
   const night=isNight();
-  put($('clock'),night?'☾ 夜':'☀ 昼');
+  put($('clock'),night?'夜ふけ':state.elapsed/TUNING.daySeconds%1>.33&&state.elapsed/TUNING.daySeconds%1<.48?'夕暮れ':'お昼');
   put($('map-caption'),tab==='city'?state.stores.length+' 店舗が営業中':GRADES[store.grade][0]+' · '+AREAS[store.id].type);
   if(tab==='city') $('map-detail').innerHTML=svg('star')+format(state.stars);
   else put($('map-detail'),menu.name);
@@ -2684,11 +2772,12 @@ function renderUI() {
     const pending=store.queue.find(t=>t.stage==='order'), candidate=jobTarget(store,0);
     const listed=FOOD[(candidate||pending)?.dish??store.menu];
     const bill=jobTarget(store,2), ready=jobTarget(store,1);
+    put($('regular'),regulars[Math.floor(state.elapsed/18)%regulars.length]);
     put($('stock-summary'),STOCK[menu.ingredient][0]+' '+store.stock[menu.ingredient]+' / '+capacity(store));
     put($('cook-label'),owner?.role===0?'調理中…':'調理する');
-    put($('cook-detail'),owner?.role===0?FOOD[store.queue.find(t=>t.id===owner.id)?.dish||0].name+' · '+Math.max(1,Math.ceil(owner.rem))+'秒':candidate?listed.name+' · 約'+Math.ceil(taskTime(store,0,candidate.dish,true))+'秒':pending&&store.stock[listed.ingredient]<listed.units?'食材の搬入を待つ':'注文を待つ');
+    put($('cook-detail'),owner?.role===0?FOOD[store.queue.find(t=>t.id===owner.id)?.dish||0].name+' · '+Math.max(1,Math.ceil(owner.rem))+'秒':candidate?listed.name+' · 約'+Math.ceil(taskTime(store,0,candidate.dish,true))+'秒':pending&&store.stock[listed.ingredient]<listed.units?'食材の搬入を待つ':'ご注文待ちやね');
     put($('serve-label'),owner?.role===2?'会計中…':bill?'お会計':owner?.role===1?'配膳中…':'料理を運ぶ');
-    put($('serve-detail'),owner&&(owner.role===1||owner.role===2)?'店主が対応中':bill?'コイン '+format(bill.price):ready?FOOD[ready.dish].name+'が完成':store.queue.some(t=>t.stage==='eat')?'お食事中':'できあがりを待つ');
+    put($('serve-detail'),owner&&(owner.role===1||owner.role===2)?'いま手が離せへん':bill?'コイン '+format(bill.price):ready?FOOD[ready.dish].name+'が完成':store.queue.some(t=>t.stage==='eat')?'お食事中':'できたら運ぼう');
     $('cook').disabled=!!owner||!candidate;
     $('serve').disabled=!!owner||!(bill||ready);
     const refill=lowStock(store)??menu.ingredient;
@@ -2704,10 +2793,10 @@ function renderUI() {
       put(row.detail,member.n?member.n+' 人 · 速度 Lv.'+member.speed+' · 品質 Lv.'+member.quality:ROLES[i].task);
       renderWorkers(store,i,row.roster);
       const unlocked=allowedStaff(store,i);
-      buttonState(row.hire,member.n>=TUNING.maxStaff?'定員':unlocked?price('雇用',cost):'累計 '+format(ROLES[i].unlock),unlocked&&cash>=cost&&member.n<TUNING.maxStaff,ROLES[i].name+'を雇用 '+format(cost));
+      buttonState(row.hire,member.n>=TUNING.maxStaff?'満員やね':unlocked?price('迎える',cost):'累計 '+format(ROLES[i].unlock),unlocked&&cash>=cost&&member.n<TUNING.maxStaff,ROLES[i].name+'を迎える '+format(cost));
       for(const [kind,label] of [['speed','速度'],['quality','品質']]){
         const fee=priceUp(ROLES[i].cost*(kind==='quality'?.72:.61)*(1+store.id*.36),member[kind]-1);
-        buttonState(row[kind],!member.n?label+' · 未雇用':member[kind]>=15?label+' 最大':price(label,fee),!!member.n&&member[kind]<15&&cash>=fee);
+        buttonState(row[kind],!member.n?label+' · 募集中':member[kind]>=15?label+' 最大':price(label,fee),!!member.n&&member[kind]<15&&cash>=fee);
       }
     });
   }
@@ -2717,8 +2806,8 @@ function renderUI() {
     buttonState(gradeUI.buy,next?price('改装',fee):'改装済み',!!next&&cash>=fee&&store.sales>=next[2]);
     equipUI.forEach((row,i)=>{
       const e=EQUIPMENT[i], n=store.equipment[i], cost=priceUp(e.cost*(1+store.id*.3),Math.max(0,n-(i===0?1:0))), open=state.total>=e.unlock;
-      put(row.detail,(open?e.desc+' · '+n+' 台':'累計 '+format(e.unlock)+' で解放'));
-      buttonState(row.buy,n>=TUNING.maxEquipment?'上限':open?price('増設',cost):'解放前',open&&cash>=cost&&n<TUNING.maxEquipment);
+      put(row.detail,(open?e.desc+' · '+n+' 台':'累計 '+format(e.unlock)+' からやで'));
+      buttonState(row.buy,n>=TUNING.maxEquipment?'上限':open?price('増設',cost):'準備中',open&&cash>=cost&&n<TUNING.maxEquipment);
     });
   }
   if(tab==='menu'){
@@ -2728,12 +2817,12 @@ function renderUI() {
       put(row.price,format(salePrice(store,i))+' コイン');
       put(row.detail,'約'+Math.ceil(taskTime(store,0,i,true))+'秒 · '+STOCK[f.ingredient][0]+' ×'+f.units+' · 熟練度 '+masteryLevel(i)+(favorite(store,i)?' · この街で人気':''));
       row.buy.hidden=owned;row.use.hidden=!owned;
-      buttonState(row.buy,unlocked?price('解放',f.cost):'累計 '+format(f.unlock),unlocked&&cash>=f.cost);
+      buttonState(row.buy,unlocked?price('追加',f.cost):'累計 '+format(f.unlock),unlocked&&cash>=f.cost);
       buttonState(row.use,store.menu===i?'提供中':'この店で出す',store.menu!==i);
     });
     stockUI.forEach((row,i)=>{
       const n=store.stock[i], r=store.ranks[i], cost=rankPrice(i,r), open=ingredientOpen(i);
-      put(row.detail,open?n+' / '+capacity(store)+' 個 · ランク '+r:'対応メニューを解放すると仕入れ可能');
+      put(row.detail,open?n+' / '+capacity(store)+' 個 · ランク '+r:'お品書きに載せたら仕入れよう');
       buttonState(row.buy,'仕入れ',open&&!owner&&n<capacity(store)&&!store.tasks.some(t=>t.role===3&&t.ingredient===i));
       buttonState(row.rank,r>=15?'最大':price('ランク',cost),open&&r<15&&cash>=cost);
     });
@@ -2747,7 +2836,7 @@ function renderUI() {
       const open=i===state.stores.length&&state.total>=area.unlock;
       buttonState(row.buy,open?price('開店',area.cost):'累計 '+format(area.unlock),open&&cash>=area.cost);
       buttonState(row.visit,'店を見る',!!branch);
-      buttonState(row.manager,branch?.manager?'店長あり':price('店長',managerPrice(i)),!!branch&&!branch.manager&&cash>=managerPrice(i)&&state.total>=2200);
+      buttonState(row.manager,branch?.manager?'店長にお任せ':price('店長',managerPrice(i)),!!branch&&!branch.manager&&cash>=managerPrice(i)&&state.total>=2200);
     });
     put(prestigeUI.detail,'星 '+format(state.stars)+' 個 · 初期資金 +'+format(state.stars*TUNING.starCapital)+' · 基本価格 +'+format(state.stars*TUNING.starIncome*100)+'% · 今周回 '+format(state.total)+' / '+format(starGate()));
     const reward=starReward();buttonState(prestigeButton,reward?'暖簾分け · 星 +'+format(reward):'暖簾分けを準備中',!!reward);
@@ -2755,8 +2844,10 @@ function renderUI() {
   if(tab==='records'){
     put($('achievement-count'),'実績 '+state.medals.length+' / '+medals.length);
     put($('record-summary'),['累計売上　'+format(state.lifetime)+' コイン','販売数　'+format(state.orders)+' 食','最高売上　'+format(state.peak)+' / 秒','暖簾分け　'+format(state.rounds)+' 回'].join('\n'));
+    showPages();
+    put($('book'),state.book.length?'日々の売上（入金日）\n'+state.book.slice().reverse().map(([d,v])=>d+'　　 '+format(v)+' コイン').join('\n'):'次の売上から、ここに日付も記しとくね。');
     $('record-summary').className='info-card';
-    recordUI.forEach((row,i)=>{const won=state.medals.includes(i);row.node.classList.toggle('locked',!won);put(row.status,won?'達成':'未達成');});
+    recordUI.forEach((row,i)=>{const won=state.medals.includes(i);row.node.classList.toggle('locked',!won);put(row.status,won?'花まる':'これから');});
   }
   renderGoal();
 }
@@ -2786,14 +2877,19 @@ $('serve').addEventListener('click',()=>manualJob(1));
 for(const id of ['light','haptic']) $(id).onclick=()=>{
   state[id]=!state[id];settingsUI();resizeMap();save();
 };
+$('ambience').onclick=()=>{
+  state.ambience=!state.ambience;unlockAudio();syncStreet();settingsUI();save();
+  if(street)strike('glass',audio.currentTime,.019);
+};
 function settingsUI() {
+  put($('ambience'),'商店街の音 · '+(state.ambience?'オン':'オフ'));
   put($('light'),'軽量モード · '+(state.light?'オン':'オフ'));
   put($('haptic'),'振動 · '+(state.haptic?'オン':'オフ'));
   put($('effects'),'演出 · '+(state.quiet?'ひかえめ':'ふつう'));
   put($('sound'),'効果音 · '+(state.mute?'オフ':'オン'));
   $('volume').value = Math.round(state.volume * 100);
   put($('volume-value'), $('volume').value + '%');
-  put($('save-status'),storageOK?'このブラウザに自動保存します。':'このブラウザでは自動保存できません。書き出しを使えます。');
+  put($('save-status'),storageOK?'このブラウザに自動で残しとくね。':'自動保存ができないみたい。書き出して残してね。');
 }
 $('settings-open').addEventListener('click',()=>{settingsUI();$('settings').showModal();});
 $('effects').addEventListener('click',()=>{state.quiet=!state.quiet;document.body.classList.toggle('quiet',state.quiet);save();settingsUI();});
@@ -2828,19 +2924,19 @@ $('import').addEventListener('change',async e=>{
     const imported=normalize(JSON.parse(await file.text()));
     stop();deferredReward='';clearLottery();state=imported;wall=state.stamp;displayed=state.money;accumulator=0;
     syncVolume(); migrateJourney(); clearGuide(); visual.clear();births.clear();coins=[];particles=[];
-    $('settings').close();resume();showTab('shop');notify('保存を読み込みました');
-  }catch{put($('save-status'),'この保存ファイルは読み込めませんでした。');}
+    $('settings').close();resume();showTab('shop');notify('続きから始めよか');
+  }catch{put($('save-status'),'読み込めなかったよ。書き出したファイルか確かめてね。');}
   e.target.value='';
 });
 $('prestige-confirm').addEventListener('click',()=>{
   const reward=starReward();if(!reward) return;
   const old=state;
   state=fresh(Math.min(1e9,old.stars+reward));
-  for(const key of ['rounds','lifetime','orders','medals','peak','mute','quiet','haptic','light','volume','journey','collection']) state[key]=old[key];
+  for(const key of ['rounds','lifetime','orders','medals','peak','mute','quiet','haptic','light','volume','journey','collection','book','ambience']) state[key]=old[key];
   clearLottery();state.rounds++;if(powerLevel()>=7) state.stores[0].manager=true;
   displayed=state.money;clearGuide();visual.clear();births.clear();coins=[];particles=[];
   $('prestige-dialog').close();showTab('shop');
-  checkAchievements();save();celebrate(null,true);sound('level');notify('新しい開店 · 星 +'+format(reward));
+  checkAchievements();save();celebrate(null,true);sound('level');notify('またよろしくね · 星 +'+format(reward));
 });
 function welcome() {
   if(deferredReward)return;
@@ -2849,9 +2945,9 @@ function welcome() {
   const {money,time,orders,dish}=state.pending;
   const mins=Math.floor(time/60), hours=Math.floor(mins/60);
   const label=hours?hours+' 時間 '+mins%60+' 分':mins?mins+' 分':Math.floor(time)+' 秒';
-  put($('away-summary'),label+' の営業で '+format(orders)+' 食を販売しました。');
+  put($('away-summary'),label+' の営業で '+format(orders)+' 食、届けたよ。');
   put($('away-coins'),'+'+format(money)+' コイン');
-  put($('away-event'),'留守中は '+FOOD[dish].name+' が人気でした。');
+  put($('away-event'),'店番の間は '+FOOD[dish].name+' が人気やったよ。');
   if(!$('welcome').open) $('welcome').showModal();
 }
 for(const id of ['settings','prestige-dialog']) $(id).addEventListener('close',welcome);
