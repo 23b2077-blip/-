@@ -293,3 +293,85 @@ body:not(.quiet) .revealing :is(#prize-icon,.prize-text) { animation: spring-in 
   #chapter-win { padding-top:10px }
   #chapter-win .win-art { width:48px; height:48px; font-size:23px }
 }
+
+/* Kitchen stationery */
+:root{
+ --ink:#41261b;--muted:#725342;--paper:#fff5e3;--card:#fffdf6;--accent:#b1361d;
+ --accent-light:#ffdfbc;--pine:#215441;--line:#e9ceb0;--honey:#ffb24a;
+ --lift:0 3px 0 #955f3014,0 6px 16px #955f300a;--curve:17px;
+ --wood:repeating-linear-gradient(2deg,#c9763010 0 1px,transparent 2px 8px),var(--paper);
+}
+.app{background:var(--wood)}
+.brand-icon{background:linear-gradient(135deg,#ea672a,var(--accent));transform:rotate(-5deg)}
+.brand h1{font-weight:950;letter-spacing:.015em}
+#collection-open i,.ticket-strip i,#map-detail svg{display:inline-flex;vertical-align:middle}
+#collection-open svg,#map-detail svg{width:19px;height:19px}
+.relic-options svg{width:36px;height:36px;color:#733815}
+#journey,.ledger,.info-card,.row{box-shadow:var(--lift);border-radius:var(--curve)}
+#goals-open{background:var(--pine)}
+#goal-action{background:linear-gradient(115deg,#ffedca,var(--card))}
+#goal-name{font-weight:900}
+.ledger{gap:3px;padding:8px;display:grid;grid-template-columns:1.15fr 1fr 1fr}
+.wallet strong{font-size:clamp(20px,6vw,27px)}
+.income strong,.power strong{font-size:clamp(15px,4.6vw,20px)}
+.ledger strong{letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.income{padding:0 3px}
+.micro,.income>span:last-child{font-size:10px}
+.coin-mark{width:26px;background:#ffdfa1;border-radius:50%}
+.coin-mark svg{fill:var(--honey);color:#7d3912}
+.row,.info-card{padding:11px;gap:10px;margin-bottom:11px}
+.row strong,.info-card h3{font-size:15px}
+.row small,.info-card p,.section-head>span,#draw-rules{font-size:12px;color:var(--muted);line-height:1.55}
+.tile-icon{width:44px;height:44px}
+.tabs{background:var(--card);box-shadow:0 -4px 18px #77461f12}
+.tabs button{font-size:11px}
+.tabs svg{width:23px;height:23px;stroke-width:1.9}
+.tabs button[aria-current]{background:var(--accent-light);color:#882611}
+.control,.buy,.soft{font-size:13px;border-radius:14px}
+.primary{background:linear-gradient(#c84923,var(--accent))}
+button:disabled{background:#efe5d6;color:#6c5746}
+.button-group{gap:7px}
+body:is([data-page=staff],[data-page=equipment],[data-page=menu],[data-page=records]) .map-card{display:none}
+.section-head{margin:14px 3px 10px}
+#shop .section-head{margin:8px 2px}
+@media(max-height:740px){
+ .map-card{max-height:calc(100dvh - 453px)}
+ .ledger{padding-block:5px}
+}
+@media(max-width:380px){.coin-mark{display:none}.tabs button{font-size:10px}}
+#food-list .tile-icon{width:39%;height:99px;border-radius:50%;background:radial-gradient(#ffd68c,#fff2d6 68%,transparent 70%);position:relative}
+#food-list img{width:100%;height:auto}
+#food-list .main b{display:block;color:var(--accent);font-size:17px;margin:3px 0}
+#food-list strong{font-size:17px}
+#food-list .tile-icon::before{content:'';position:absolute;width:5px;height:16px;top:14px;border-radius:50%;background:white;box-shadow:10px 4px white;filter:blur(2px);animation:steam 1.9s infinite}
+@keyframes steam{to{transform:translate(5px,-19px);opacity:0}}
+.quiet #food-list .tile-icon::before{animation:none}
+body{overscroll-behavior-y:none;touch-action:manipulation}
+.app,dialog{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#next-treat{color:#914419;font-size:11px;font-weight:750}
+#goal-hint{font-size:12px}
+#chapter-label{font-size:11px}
+.buy{white-space:pre-line;line-height:1.35}
+.buy.ready{box-shadow:0 0 0 2px #e4b45355,0 3px 10px #d8983638}
+.buy.guide,.control.guide{background:var(--accent);color:white}
+.manual button{min-height:58px}
+.manual b{font-size:16px}.manual small{font-size:11px}
+.tabs .dot{position:relative}
+.dot::after{content:'';position:absolute;top:3px;right:12%;width:8px;height:8px;border:2px solid var(--card);border-radius:50%;background:var(--accent)}
+.dismiss{position:absolute;right:6px;top:6px;background:none}
+.roster-fold{width:100%}
+.roster-fold summary{line-height:48px;cursor:pointer;font-size:13px;color:var(--pine);font-weight:800}
+#record-summary{white-space:pre-line;line-height:1.8;font-weight:bold}
+#shop .manual{position:sticky;bottom:calc(74px + env(safe-area-inset-bottom));z-index:2;background:var(--paper);border-radius:14px}
+#splash{position:fixed;inset:0;z-index:30;background:var(--paper);color:var(--accent);display:grid;place-content:center;text-align:center;font-weight:900;letter-spacing:.14em;pointer-events:none}
+#splash div{font-size:54px;animation:steam .8s infinite}
+@media(max-height:740px){
+ #goal-hint,#next-treat,#chapter-label{font-size:10px}
+ .map-card{max-height:calc(100dvh - 470px);min-height:170px}
+}
+.light #food-list .tile-icon::before,.light .guide{animation:none!important}
+#fps-meter{position:fixed;pointer-events:none;z-index:20;top:env(safe-area-inset-top);left:2px;color:white;background:#302419dd;font:bold 11px monospace;border-radius:5px;padding:2px 5px}
+#prize-icon svg{width:62px;height:62px}
+#map{touch-action:pan-y}
+body.light .tabs{backdrop-filter:none}

@@ -11,6 +11,7 @@ async function run() {
     page.on('pageerror', error => errors.push(error.message));
     // Drive the normal 250 ms simulation in 500 ms input intervals without waiting an hour.
     await page.addInitScript(() => {
+      window.realFrame = requestAnimationFrame.bind(window);
       window.requestAnimationFrame = fn => { window.nextFrame = fn; return 1; };
     });
     const ready = () => page.waitForFunction(
@@ -27,12 +28,16 @@ async function run() {
     await ready();
     const result = await page.evaluate(() => {
       performance.now = () => last;
-      renderMap = () => {};
+      const draw = renderMap;
+      window.snapshots=[];
+      let ticks=0;
+      renderMap = (now,dt) => { if(++ticks%40===0) draw(now,dt); };
       const chapters = [];
       let seconds = 0, previous = 0, first = 0;
       while (powerLevel() < CHAPTERS.length && seconds < 7200) {
         nextFrame(last + 500);
         seconds += .5;
+        if(seconds-previous===60) snapshots.push(JSON.stringify(state));
         if (!first && state.journey.done.length) first = seconds;
         if ($('chapter-win').open) {
           const options = $('relic-options').children;
@@ -62,7 +67,8 @@ async function run() {
     assert.ok(seconds[0] <= 180 && Math.abs(seconds[1]-240) <= 20 && Math.abs(seconds[5]-540) <= 25);
     assert.ok(seconds[2]<seconds[3] && seconds[3]<seconds[4] && seconds[6]<seconds[7] && seconds[7]<seconds[8]);
 
-    await page.locator('#ending button').tap();
+    await page.locator('#ending form button').tap();
+    const samples=await page.evaluate(()=>snapshots);
     await page.waitForFunction(() => !state.journey.ending, null, { polling:50 });
     // Force only ordinary rolls. Reload between rolls to exercise the persisted guarantee.
     for (let draw=1; draw<=10; draw++) {
@@ -85,6 +91,25 @@ async function run() {
     await ready();
     const restored = await page.evaluate(() => [powerLevel(), state.collection.draws, state.collection.pity, state.journey.ending]);
     assert.deepEqual(restored,[9,10,0,false]);
+    if(process.env.CHECK_FPS){
+      for(const snapshot of samples){
+        const fps=await page.evaluate(async raw=>{
+          state=normalize(JSON.parse(raw));
+          slow=0;last=performance.now();clearGuide();showTab('shop');
+          return new Promise(resolve=>{
+            let start, count=0;
+            function frame(now){
+              loop(now);
+              if(!start) start=now; else count++;
+              if(now-start<2000) realFrame(frame);
+              else resolve(count*1000/(now-start));
+            }
+            realFrame(frame);
+          });
+        },snapshot);
+        console.log('Chapter',JSON.parse(snapshot).journey.claimed+1, fps.toFixed(1),'fps');
+      }
+    }
     assert.deepEqual(errors,[]);
     console.log('First goal in '+result.first+'s. Campaign, rewards, reload and guarantee passed.');
   } finally {

@@ -10,7 +10,7 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon.svg">
 <script>
-  const APP_VERSION = '0.4.0';
+  const APP_VERSION = '0.5.0';
   const sheet = document.createElement('link');
   sheet.rel = 'stylesheet';
   sheet.href = './style.css?v=' + APP_VERSION;
@@ -24,10 +24,11 @@
 </script>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div>♨</div>ひるまち食堂</div>
 <main class="app">
   <header class="masthead">
     <div class="brand"><div class="brand-icon" aria-hidden="true"><svg viewBox="0 0 36 36" fill="none"><path d="M7 17h22c0 7-5 11-11 11S7 24 7 17Z" fill="#ffdfa2"/><path d="M12 30h12m-9-17c-4-3 3-4 0-7m6 7c-4-3 3-4 0-7" stroke="#fff6d6" stroke-width="2" stroke-linecap="round"/></svg></div><div><p>HIRUMACHI KITCHEN</p><h1>ひるまち食堂</h1></div></div>
-    <button id="collection-open" aria-haspopup="dialog"><span>🎟️ <b id="ticket-badge">0</b></span>福引・手持ち</button>
+    <button id="collection-open" aria-haspopup="dialog"><span><i data-icon="ticket"></i> <b id="ticket-badge">0</b></span>福引・手持ち</button>
     <button id="settings-open" class="icon-button" aria-label="設定" data-icon="settings"></button><small id="version"></small>
   </header>
   <section id="journey" aria-label="目標">
@@ -38,7 +39,7 @@
     </button>
     <button id="goal-action">
       <span id="goal-stamp" aria-hidden="true"></span>
-      <span class="mission"><span id="chapter-label"></span><strong id="goal-name"></strong><span id="goal-hint"></span></span>
+      <span class="mission"><span id="chapter-label"></span><strong id="goal-name"></strong><span id="goal-hint"></span><span id="next-treat"></span></span>
       <span class="fraction"><b id="goal-count"></b><progress id="goal-progress" max="1" aria-label="いまの目標の進捗"></progress></span>
     </button>
   </section>
@@ -79,7 +80,7 @@
   </nav>
   <div id="album-content">
     <section id="draw-panel">
-      <div class="ticket-strip">🎟️ まかない券 <b id="ticket-count"></b></div>
+      <div class="ticket-strip"><i data-icon="ticket"></i> まかない券 <b id="ticket-count"></b></div>
       <div id="lottery-stage">
         <div class="sunrays"></div>
         <div class="capsule" aria-hidden="true"><i></i><i></i></div>
@@ -129,8 +130,8 @@
   <p>これからも仲間とお店を育てたり、暖簾分けで新しい一歩を踏み出せます。</p>
   <form method="dialog"><button class="control primary">営業を続ける</button></form>
 </dialog>
-<dialog id="settings"><form method="dialog"><button class="dialog-close icon-button" aria-label="閉じる" data-icon="close"></button></form><h2>せってい</h2><div class="dialog-grid"><button id="effects" class="soft"></button><button id="sound" class="soft"></button><button id="export" class="soft">保存を書き出す</button><label class="soft upload">保存を読み込む<input id="import" type="file" accept=".json,application/json"></label></div><label class="volume-row">音量 <input id="volume" type="range" min="0" max="100" step="1"><output id="volume-value" for="volume"></output></label><p id="save-status"></p></dialog>
+<dialog id="settings"><form method="dialog"><button class="dialog-close icon-button" aria-label="閉じる" data-icon="close"></button></form><h2>せってい</h2><div class="dialog-grid"><button id="effects" class="soft"></button><button id="sound" class="soft"></button><button class="soft" id="haptic"></button><button class="soft" id="light"></button><button id="export" class="soft">保存を書き出す</button><label class="soft upload">保存を読み込む<input id="import" type="file" accept=".json,application/json"></label></div><label class="volume-row">音量 <input id="volume" type="range" min="0" max="100" step="1"><output id="volume-value" for="volume"></output></label><p id="save-status"></p></dialog>
 <dialog id="welcome"><div class="dialog-emoji" aria-hidden="true">🧾</div><h2>おかえりなさい</h2><p id="away-summary"></p><strong id="away-coins"></strong><p id="away-event"></p><button id="claim" class="control primary">売上を受け取る</button></dialog>
-<dialog id="prestige-dialog"><div class="dialog-emoji" aria-hidden="true">⭐</div><h2>暖簾分け</h2><p id="prestige-summary"></p><button id="prestige-confirm" class="control primary">星を受け取って開店</button><form method="dialog"><button class="soft">いまのお店に戻る</button></form></dialog>
+<dialog id="prestige-dialog"><div class="dialog-emoji" data-icon="star" aria-hidden="true"></div><h2>暖簾分け</h2><p id="prestige-summary"></p><button id="prestige-confirm" class="control primary">星を受け取って開店</button><form method="dialog"><button class="soft">いまのお店に戻る</button></form></dialog>
 </body>
 </html>

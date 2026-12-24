@@ -236,6 +236,9 @@ const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const num=(n,hi=LIMIT)=>typeof n==='number'&&Number.isFinite(n)?clamp(n,0,hi):0;
 const whole=(n,hi)=>Math.floor(num(n,hi));
 const iconPaths={
+  ticket:'<path fill="#fbc155" stroke="#953d23" d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4Z"/><path d="M16 7v10" stroke-dasharray="1 3"/><path fill="#b64b21" d="m9 9 3 3-3 3-3-3Z"/>',
+  star:'<path fill="#ffc445" stroke="#a4481e" d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"/>',
+  relic:'<path fill="#fbd780" d="M2 9 7 3h10l5 6-10 12Z"/><path d="M2 9h20M12 21 8 9l4-6 4 6-4 12" fill="#ea8650"/>',
   settings:'<circle cx="12" cy="12" r="3"/><path d="M10 2h4l1 3 3 1 3 1 1 4-2 2v3l-1 3-4 2-2-1-3 1-4-2-1-3-2-2 1-4 3-1Z"/>',
   coin:'<circle cx="12" cy="12" r="9"/><path d="M9 9h6m-3-2v10m-3-4h6"/>',
   focus:'<path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><circle cx="12" cy="12" r="2"/>',
@@ -325,6 +328,7 @@ function pickRelic(index,item){
   c.relics[item.id]=(c.relics[item.id]||0)+1;
   return true;
 }
+const jewel=sprite(svg('relic').replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" ').replace('currentColor','#712911'));
 function drawCollection(time){
   const inventory=state.collection, bob=state.quiet?0:Math.sin(time*2)*1.6;
   let i=0;
@@ -347,7 +351,8 @@ function drawCollection(time){
     oval(x,y+2,13,13,'#885229');
     oval(x,y,13,13,'#ebb657');
     oval(x,y,10.5,10.5,'#fff4d6');
-    text(item.icon,x,y,15);
+    if(jewel.naturalWidth)ctx.drawImage(jewel,x-8,y-8,16,16);
+    oval(x,y+8,3,2,['#b83212','#347743','#34479c'][RELICS.indexOf(item)%3]);
     if(!state.quiet) glint(x+8,y-8,2+Math.sin(time*4+i)*1.8,'#fffbd3');
   }
 }
@@ -369,7 +374,7 @@ function newStore(id) {
     queue:[],tasks:[],arrival:.7,delivery:0,serial:0};
 }
 function fresh(stars=0) {
-  return {v:1,collection:newCollection(),volume:CAMPAIGN.defaultVolume,journey:{claimed:0,done:[],regions:0,tutorial:0,ending:false},money:stars*TUNING.starCapital,total:0,lifetime:0,orders:0,stars,rounds:0,menu:FOOD.map((_,i)=>i===0),
+  return {v:1,haptic:true,light:false,collection:newCollection(),volume:CAMPAIGN.defaultVolume,journey:{claimed:0,done:[],regions:0,tutorial:0,ending:false},money:stars*TUNING.starCapital,total:0,lifetime:0,orders:0,stars,rounds:0,menu:FOOD.map((_,i)=>i===0),
     mastery:FOOD.map(()=>0),medals:[],stores:[newStore(0)],elapsed:0,stamp:Date.now(),pending:{money:0,time:0,orders:0,dish:0},
     recent:[],peak:0,mute:false,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches,selected:0};
 }
@@ -382,7 +387,7 @@ function normalize(raw) {
   out.rounds=whole(out.rounds,1000);
   out.stamp=Math.min(Date.now(),num(raw.stamp,Date.now())||Date.now());
   if(typeof raw.volume==='number') out.volume=num(raw.volume,1);
-  out.mute=raw.mute===true; out.quiet=raw.quiet===true;
+  out.haptic=raw.haptic!==false;out.light=raw.light===true;out.mute=raw.mute===true; out.quiet=raw.quiet===true;
   out.recent=Array.isArray(raw.recent)?raw.recent.slice(-90).filter(Array.isArray).map(r=>[num(r[0]),num(r[1])]):[];
   out.menu=FOOD.map((_,i)=>i===0||raw.menu?.[i]===true);
   out.mastery=FOOD.map((_,i)=>num(raw.mastery?.[i]));
@@ -645,6 +650,7 @@ function startTask(store,role,slot,owner=false,manualIngredient) {
   if(role<=2 && !target) return false;
   if(role===3 && (ingredient===undefined || store.delivery>0 || store.stock[ingredient]>=capacity(store) || store.tasks.some(t=>t.role===3&&t.ingredient===ingredient))) return false;
   if(role===4 && (store.clean>=11 || !store.served)) return false;
+  if(role===0 && !simSilent && store===selected()) dishSound(target.dish,false);
   if(role===0) store.stock[FOOD[target.dish].ingredient]-=FOOD[target.dish].units;
   if(target) target.stage=['cooking','carrying','paying'][role];
   const duration=taskTime(store,role,target?.dish||0,owner,slot);
@@ -682,14 +688,14 @@ function finishTask(store,task) {
   const t=store.queue.find(guest=>guest.id===task.id);
   if(!t) return;
   if(task.role===0){
-    t.stage='ready';t.price=salePrice(store,t.dish);
+    t.stage='ready';if(!simSilent)finishedAt.set(t,performance.now());t.price=salePrice(store,t.dish);
     if(!simSilent && store===selected()) sound('done');
   }
   if(task.role===1){
     t.stage='eat';t.time=TUNING.eat/(factor('eat')*(1+store.grade*.085));
     if(!simSilent&&store===selected()&&tab!=='city') {
       const [x,y]=seatPosition(store,t.seat);
-      floatCoin(x,y,t.price);sound('serve');
+      floatCoin(x,y,t.price);sound('serve');dishSound(t.dish,true);
     }
   }
   if(task.role===2) payGuest(store,t);
@@ -876,7 +882,7 @@ function pavement(time) {
   }
   rr(49,256,28,5,2,'#967254');rr(54,261,4,7,1,'#775b46');rr(71,261,4,7,1,'#775b46');
   rr(393,268,29,5,2,'#b08864');rr(396,273,4,7,1,'#806e56');rr(415,273,4,7,1,'#806e56');
-  if(!state.quiet&&slow<42){
+  if(!state.quiet&&!reducedLoad()){
     for(let i=0;i<8;i++){
       const p=(time*.07+hash(i+40))%1;
       const x=(i%2?360:0)+hash(i)*73+Math.sin(p*13+i)*17;
@@ -1027,7 +1033,7 @@ function flagshipLights(store,time,dark) {
     ctx.globalAlpha=1;
   }
   if(!opening) return;
-  if(!state.quiet && slow<42){
+  if(!state.quiet && !reducedLoad()){
     for(const [x,y,delay,color] of [[74,78,.2,'#fff8b2'],[364,67,.43,'#ffc2a1'],[172,60,1.05,'#fff8b2'],[286,44,1.4,'#fff3c4']]){
       const t=age-delay;
       if(t<0||t>1) continue;
@@ -1093,7 +1099,7 @@ function shopDecor(store,left,top,width,time) {
     path('#744a34',3,[[89,220],[93,188],[101,220]]);
     rr(80,188,27,29,3,'#8e5937');
     rr(82,190,23,24,2,'#365d4f');
-    text(FOOD[store.menu].icon,93,199,13);
+    plate(store.menu,93,199,22);
     rr(87,208,13,1.8,1,'#f7deb1');
     rr(343,200,22,14,3,'#a0643c');
     for(let i=0;i<3;i++) oval(348+i*6,200,4,4,['#ef924e','#94ac6b','#eb6c51'][i]);
@@ -1171,7 +1177,7 @@ function floorPlan(store,time) {
   const plateX=ready?257:278, plateY=ready?168:148;
   oval(plateX,plateY+3,12,5,'#935a3e');
   oval(plateX,plateY+1,12,5,'#fff6d8');
-  text(FOOD[ready?.dish??store.menu].icon,plateX,plateY-3,15);
+  if(!ready)plate(store.menu,plateX,plateY-3,25);
   if(ready) glint(plateX+11,plateY-9,4,'#fff8b7');
   rr(295,153,18,13,3,'#6d8b68');rr(300,156,8,3,1,'#d4dcc0');
   const active=store.tasks.filter(j=>j.role===0).length;
@@ -1188,7 +1194,7 @@ function floorPlan(store,time) {
       oval(x,141,4,1.5,'#fc8a47');
     }
   }
-  const wisps=state.quiet||slow>42?2:Math.min(20,2+active*3+(boosted?4:0));
+  const wisps=state.quiet||reducedLoad()?2:Math.min(20,2+active*3+(boosted?4:0));
   for(let i=0;i<wisps;i++){
     const p=(time*(boosted?.93:.54)+i*.29)%1;
     const x=kitchenX(i%stoves)+Math.sin(p*5+i)*6;
@@ -1208,9 +1214,9 @@ function person(x,y,time,seed,color,worker,job,rank=1,scale=1,moving=false,level
   ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
   if(veteran){
     oval(0,4,9,4,'#ffde6a');
-    if(!state.quiet&&slow<42) glint(Math.sin(time*4+seed)*9,-8+Math.cos(time*4+seed)*7,3,'#fff3b2');
+    if(!state.quiet&&!reducedLoad()) glint(Math.sin(time*4+seed)*9,-8+Math.cos(time*4+seed)*7,3,'#fff3b2');
   }
-  if(slow>42){
+  if(reducedLoad()){
     oval(0,5,6.8,3,'#4e3d2e35');
     oval(0,1+step*.45,5.6,5,color);
     oval(0,-6,5,5,skin);
@@ -1277,6 +1283,110 @@ function birthScale(key,time) {
   if(t>=1) births.delete(key);
   return Math.max(.1,1-(1-t)**3*Math.cos(t*11));
 }
+// One vector illustration per recipe, shared by the menu and the moving plates.
+function foodArt(id){
+  const oval=(x,y,a,b,c)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+a+'" ry="'+b+'" fill="'+c+'"/>';
+  const shape=(d,c,stroke='none',w=2)=>'<path d="'+d+'" fill="'+c+'" stroke="'+stroke+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"/>';
+  const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+  const rice='#fffdf0', leaf='#448239', gold='#ffc541', red='#e84827';
+  const plate=oval(80,78,69,26,'#cf9a70')+oval(80,73,71,27,rice)+oval(80,72,65,23,'#66969b')+oval(80,71,63,22,'#ffedcd');
+  const greens=(x,y)=>repeat(5,i=>oval(x+i*6,y+Math.sin(i*2)*4,7,6,i%2?leaf:'#7eb942'));
+  const egg=(x,y)=>oval(x,y,15,11,rice)+oval(x,y,9,7,gold)+oval(x-3,y-2,4,2,'#fff9b4');
+  const sesame=repeat(17,i=>oval(54+i*17%51,45+i*13%24,1.8,1,i%3?'#e3ba78':'#503124'));
+  const tuna=(x,y,c)=>'<g transform="translate('+x+' '+y+') rotate(-12)">'+
+    oval(0,4,21,13,'#edd1a5')+oval(0,0,21,13,rice)+shape('M-24 2Q-22-21 5-18Q24-17 24-2Q6-8-24 2',c)+
+    shape('M-14-10l7 6m2-11 8 7m2-8 7 7','none','#ffc096',3)+oval(-9,-12,6,1.6,rice)+'</g>';
+  const steak=shape('M33 70Q28 45 61 41L93 37Q125 47 106 71Q80 91 44 83Z','#702f1a')+
+    shape('M33 62Q34 41 67 37Q112 23 111 57Q99 78 54 76Q32 76 33 62','url(#roast)','#9c421c',3)+
+    repeat(5,i=>shape('M'+(41+i*13)+' '+(54-i*3)+'l14 17','none','#682916',3))+
+    shape('M62 49l15-5 10 6-15 7Z','#ffe184',rice)+oval(51,49,6,2,'#ffbc82');
+  let dish=plate;
+  if(id===0) dish+=greens(104,72)+shape('M33 72Q29 63 61 25Q77 8 91 24Q131 67 116 79Q78 95 37 81Z','#deb988')+
+    shape('M34 67Q37 55 63 24Q77 8 92 25Q122 60 116 71Q80 86 38 75Z',rice,'#f1d4a8')+sesame+
+    shape('M57 59Q75 55 93 58L95 84Q76 89 55 84Z','#213e32')+shape('M62 63l-1 14m5-10-1 14','none','#4e6652')+oval(77,30,9,6,red)+oval(74,28,4,2,'#ffbe90');
+  if(id===1||id===3){
+    if(id===3) dish=shape('M13 54Q22 106 80 106Q136 106 147 54','#bd3f21')+shape('M22 75Q80 108 138 75','none',gold,4)+oval(80,54,68,28,rice)+oval(80,54,62,23,'#b2561d');
+    dish+=oval(78,61,55,22,id===3?'#d78723':'#853918')+
+      repeat(14,i=>shape('M'+(32+i%4*4)+' '+(48+i*2)+'q15 -17 32 -4t32 -2t29 0','none',i%2?(id===3?'#ffda70':'#fba044'):'#ae511b',3))+
+      greens(78,42)+sesame;
+    dish+=id===3?egg(49,48)+oval(111,59,17,11,'#bd6c41')+oval(111,59,11,7,'#ffd496')+oval(111,59,6,4,'#c87548'):shape('M101 64l13-11m-6 14 14-8m-14-6 9 17','none','#ed3650',4)+greens(36,61);
+  }
+  if(id===2) dish+=oval(80,69,57,19,'#934217')+oval(57,56,32,22,rice)+repeat(8,i=>oval(51+i*11%70,62+i*7%19,7,5,[gold,'#ec7423','#bd6227'][i%3]))+egg(97,52)+greens(68,47);
+  if(id===4) dish+=greens(48,50)+tuna(105,50,'#fd8431')+tuna(48,70,'#d93629')+tuna(96,77,'#fa7530')+oval(128,74,7,5,leaf);
+  if(id===5||id===7) dish+=greens(101,52)+steak+oval(124,66,9,9,red)+oval(121,62,3,2,rice)+repeat(4,i=>oval(94+i*6,80-i%2*4,6,5,gold));
+  if(id===6||id===8) dish=shape('M18 54Q24 108 80 106Q137 106 142 54','#492523','#c05322',4)+oval(80,57,63,27,gold)+oval(80,55,60,25,rice)+greens(47,36)+tuna(50,54,red)+tuna(98,44,'#ff7822')+tuna(81,66,'#c82e32')+repeat(15,i=>oval(99+i*11%31,54+i*7%17,4,4,i%2?red:'#ff9433'));
+  if(id>=7) dish+=shape('M52 38 44 15 65 26 79 6 94 25 114 14 105 38Z',gold,'#ba6c16')+oval(80,27,6,6,red)+repeat(7,i=>shape('M'+(25+i*19)+' '+(27+i*19%55)+'v10m-5-5h10','none','#fff498',3));
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="232" viewBox="0 0 160 116"><defs><linearGradient id="roast" x2="0%" y2="100%"><stop stop-color="#fa9d59"/><stop offset="1" stop-color="#a03e17"/></linearGradient></defs>'+oval(80,87,67,21,'#76361730')+dish+'</svg>';
+}
+function sprite(markup){
+  const img=new Image();
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(markup);
+  return img;
+}
+const plates=FOOD.map((_,i)=>sprite(foodArt(i)));
+const smile=sprite('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="40" viewBox="0 0 24 20"><ellipse cx="12" cy="10" rx="11" ry="9" fill="#ffd39c"/><path d="M5 9q2-5 4 0m6 0q2-5 4 0M9 12q3 5 6 0" fill="none" stroke="#672d19" stroke-width="1.6"/><g fill="#ff9371"><circle cx="5" cy="13" r="2"/><circle cx="19" cy="13" r="2"/></g></svg>');
+function plate(i,x,y,w){
+  const img=plates[i];
+  if(img.naturalWidth) ctx.drawImage(img,x-w/2,y-w*.36,w,w*.72);
+}
+const finishedAt=new WeakMap();
+function mealScene(store,time){
+  const calm=state.quiet||reducedLoad();
+  let count=0;
+  for(const g of store.queue){
+    if(!['cooking','carrying','eat','ready'].includes(g.stage)) continue;
+    if(++count>(calm?4:10)) break;
+    const task=store.tasks.find(t=>t.id===g.id);
+    const p=task?clamp(1-task.rem/task.duration,0,1):1;
+    const [sx,sy]=seatPosition(store,g.seat);
+    if(g.stage==='cooking'){
+      const x=kitchenX((task?.slot||0)%8), y=128;
+      oval(x,y,16,7,'#46342b');oval(x,y-1,13,5,p>.6?'#bd5e26':'#ffd27d');
+      for(let j=0;j<4;j++){
+        const lift=calm?2:Math.abs(Math.sin(time*(5+g.dish)+j))*12;
+        if([1,3].includes(g.dish))path('#ffe287',2,[[x+j*2,y],[x+j*2-3,y-lift],[x+j*2+1,y-lift-5]]);
+        else oval(x+j*6-9,y-lift,3,2,['#fff1cb','#e86530','#74a231','#edbe51'][(j+g.dish)%4]);
+      }
+      continue;
+    }
+    const eating=g.stage==='eat', delivery=g.stage==='carrying';
+    const q=delivery&&!calm?p*p*(3-2*p):0;
+    const x=eating?sx:257+(sx-257)*q, y=eating?sy-26:152+(sy-178)*q-12*Math.sin(q*Math.PI);
+    const bites=eating&&!calm?Math.max(.38,Math.ceil(g.time*1.2)/4):1;
+    const age=time*1000-(finishedAt.get(g)??-Infinity);
+    plate(g.dish,x,y,(eating?32:42)*bites*(!calm&&age<320?1+.28*Math.sin(age/102):1));
+    if(!eating)glint(x+15,y-11,calm?3:4+2*Math.sin(time*10),'#fff29a');
+    if(!calm)for(let i=0;i<2;i++){
+      const t=(time*1.2+i*.5)%1;
+      ctx.globalAlpha=(1-t)*.88;oval(x-6+i*10+Math.sin(t*6)*3,y-9-t*18,2+t,4,'white');
+    }
+    ctx.globalAlpha=1;
+    if(eating&&smile.naturalWidth){
+      const w=calm?14:16+2*Math.sin(g.time*10);
+      ctx.drawImage(smile,sx-w/2,sy-14,w,13);
+      if(!calm) text('♥',x+14,y-7,14,'#dc302b');
+    }
+  }
+}
+let lastSizzle=-10;
+function dishSound(id,serve){
+  if(!audio||!masterGain||state.mute||simSilent||document.hidden||state.quiet||audio.state!=='running') return;
+  const now=audio.currentTime;
+  if(serve){chime(9+id,now,.16,.045);return;}
+  if(now-lastSizzle<.3)return;
+  lastSizzle=now;
+  const seconds=[.14,.42,.36,.45,.16,.53,.2,.48,.28][id];
+  const buffer=audio.createBuffer(1,Math.floor(audio.sampleRate*seconds),audio.sampleRate);
+  const noise=buffer.getChannelData(0);
+  for(let i=0;i<noise.length;i++){
+    const t=i/noise.length;
+    noise[i]=(Math.random()-.5)*.22*(1-t)*Math.pow(Math.abs(Math.sin(t*(6+id))),[0,4,6].includes(id)?9:1);
+  }
+  const src=audio.createBufferSource(), filter=audio.createBiquadFilter();
+  filter.type='bandpass';filter.frequency.value=[1200,4100,390,590,2600,5100,3200,3700,1800][id];
+  src.buffer=buffer;src.connect(filter);filter.connect(masterGain);src.start();
+}
+
 function drawActors(store,time,dt) {
   const roster=[], active=new Set();
   function add(id,x,y,seed,color,worker,job,rank,guest=null,level=0){
@@ -1324,14 +1434,14 @@ function drawActors(store,time,dt) {
   for(const a of roster){
     const {p,seed,color,worker,job,rank,key,guest}=a;
     person(p.x,p.y,time,seed,color,worker,job,rank,actorScale*birthScale(key,time),p.moving,a.level);
-    if(guest&&['order','eat','bill'].includes(guest.stage)){
+    if(guest&&['order','bill'].includes(guest.stage)){
       const y=p.y-21*actorScale+(state.quiet?0:Math.sin(time*3+seed)*1.1);
       ctx.save();ctx.translate(p.x,y);ctx.scale(actorScale,actorScale);
       const badge=guest.stage==='order'?'#b2462d':guest.stage==='bill'?'#2d6c50':'#fff6dc';
       rr(-9,-6,18,14,6,'#65392438');
       rr(-9,-7,18,14,6,badge);
       rr(-2,5,4,4,2,badge);
-      text(guest.stage==='order'?'!':guest.stage==='eat'?FOOD[guest.dish].icon:'¥',0,0,10,'#fff6dc',900);
+      text(guest.stage==='order'?'!':'¥',0,0,10,'#fff6dc',900);
       ctx.restore();
     }
   }
@@ -1405,7 +1515,7 @@ function drawCity(time) {
 }
 function celebrate(origin,large=false,flash=true,countOverride) {
   if(flash){screenFlash=large?.55:.25;zoomBurst=large?.85:.40;}
-  const cap=state.quiet||slow>42?TUNING.quietParticles:TUNING.maxParticles;
+  const cap=state.quiet||reducedLoad()?TUNING.quietParticles:TUNING.maxParticles;
   const [x,y]=origin||[220,160], count=large?cap:Math.min(countOverride??18,cap);
   for(let i=0;i<count;i++){
     if(particles.length>=cap) particles.shift();
@@ -1414,7 +1524,7 @@ function celebrate(origin,large=false,flash=true,countOverride) {
 }
 function floatCoin(x,y,value) {
   const tier=Math.min(4,Math.floor(Math.log10(Math.max(value/10,currentRate,1))));
-  const maxPops=state.quiet||slow>42?3:8;
+  const maxPops=state.quiet||reducedLoad()?3:8;
   while(coins.length>=maxPops) coins.shift();
   coins.push({x,y,value,t:0,tier});
   if(!state.quiet) celebrate([x,y],false,false,4+tier*5);
@@ -1428,7 +1538,7 @@ function goldCoin(x,y,r,rotation) {
 }
 function drawCoinPop(item) {
   const {t,tier,x,y,value}=item;
-  const short=state.quiet||slow>42;
+  const short=state.quiet||reducedLoad();
   const p=t/.95;
   const size=short?12:12+tier*1.6;
   const width=34+format(value).length*size*.69;
@@ -1475,7 +1585,7 @@ function renderMap(now,dt) {
   const pulse=state.quiet?0:Math.sin(Math.PI*zoomBurst/.85)*.023;
   ctx.save();ctx.translate(W/2+camera.x,H/2+camera.y);ctx.scale(camera.scale+pulse,camera.scale+pulse);ctx.translate(-W/2,-H/2);
   if(tab==='city') drawCity(time);
-  else {pavement(time);floorPlan(selected(),time);drawActors(selected(),time,dt);}
+  else {pavement(time);floorPlan(selected(),time);drawActors(selected(),time,dt);mealScene(selected(),time);}
   const cycle=(state.elapsed/TUNING.daySeconds)%1;
   const dark=clamp((Math.sin((cycle-.41)*2*Math.PI)+.1)*.38,0,.39);
   if(dark>.02){
@@ -1490,7 +1600,7 @@ function renderMap(now,dt) {
   }
   if(tab!=='city' && selected().grade===4) flagshipLights(selected(),time,dark);
   const power=powerLevel();
-  const glitter=state.quiet?3:slow>42?6:6+2*power;
+  const glitter=state.quiet?3:reducedLoad()?6:6+2*power;
   for(let i=0;i<glitter;i++){
     const seed=hash(i*10+2), x=(hash(i*7)*W+time*(4+seed*3))%W;
     const y=258-(hash(i*12)*192+time*(i%3+1))%208;
@@ -1504,10 +1614,10 @@ function renderMap(now,dt) {
   $('map-flash').style.opacity=String(screenFlash*(state.quiet?.14:.55));
 }
 function resizeMap(){
-  const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,TUNING.maxDpr);
+  const r=canvas.getBoundingClientRect(),dpr=state.light?1:Math.min(devicePixelRatio||1,TUNING.maxDpr);
   canvas.width=Math.max(1,Math.round(r.width*dpr));canvas.height=Math.max(1,Math.round(r.height*dpr));
 }
-function resetMap(){camera.x=0;camera.y=0;camera.scale=1;}
+function resetMap(){canvas.style.touchAction='pan-y';camera.x=0;camera.y=0;camera.scale=1;}
 function mapPoint(event){
   const rect=canvas.getBoundingClientRect();
   return [(event.clientX-rect.left)*W/rect.width,(event.clientY-rect.top)*H/rect.height];
@@ -1534,6 +1644,7 @@ canvas.addEventListener('pointermove',event=>{
   }else if(pointers.size===1){
     camera.x+=p[0]-old[0];camera.y+=p[1]-old[1];mapMoved ||= Math.hypot(p[0]-old[0],p[1]-old[1])>2;
   }
+  canvas.style.touchAction=camera.scale===1?'pan-y':'none';
   constrainMap();
 });
 function endPointer(event) {
@@ -1682,7 +1793,7 @@ function shower(large=false) {
   (win||document.body).append(host);
   host.replaceChildren();
   if(!host.animate) return;
-  const amount=state.quiet?6:large?60:26;
+  const amount=state.quiet||reducedLoad()?6:large?54:26;
   for(let i=0;i<amount;i++){
     const part=document.createElement('i');
     part.style.left=(1+Math.random()*96)+'%';
@@ -1735,7 +1846,7 @@ function choiceButtons(box,index,confirm,choose){
     const n=state.collection.relics[item.id]||0;
     const button=document.createElement('button'), title=document.createElement('b');
     const icon=document.createElement('span'), amount=document.createElement('small');
-    icon.textContent=item.icon;title.textContent=item.name;
+    icon.innerHTML=svg('relic');icon.style.filter='hue-rotate('+RELICS.indexOf(item)*47+'deg)';title.textContent=item.name;
     const effect=document.createElement('em');
     amount.textContent=item.stat;
     effect.textContent=(n?'+'+percentFor(item,n)+' → ':'')+'+'+percentFor(item,n+1)+'%';
@@ -1786,6 +1897,7 @@ function renderAlbum(next){
     const n=bag[item.id];
     if(!n) continue;
     const row=createRow(list,item.name,item.icon);
+    if(relics) row.node.firstChild.innerHTML=svg('relic');
     put(row.detail,relics?itemEffect(item,n):'全店に設置済み'+(n>1?' · きらめき付き':''));
     const rank=document.createElement('b');
     rank.textContent='×'+n;
@@ -1816,7 +1928,8 @@ function renderLottery(){
   const prize=lastPrize;
   $('lottery-stage').classList.toggle('opened',!!prize);
   $('lottery-stage').classList.toggle('rare',!!prize?.rare);
-  put($('prize-icon'),prize?.icon||'');
+  if(prize?.kind==='レリック') $('prize-icon').innerHTML=svg('relic');
+  else put($('prize-icon'),prize?.icon||'');
   put($('prize-tag'),prize?(prize.rare?'大当たり！':'当たり！')+' · '+prize.kind:'ひるまち商店街');
   put($('prize-name'),prize?.title||'ひるまちの福だま');
   put($('prize-detail'),prize?.note||'従業員・レリック・装飾のどれかが登場');
@@ -1886,7 +1999,7 @@ function checkSalesReward(){
   }
 }
 function completeGoals() {
-  if(performance.now()<flagshipUntil) return;
+  if(deferredReward||performance.now()<flagshipUntil) return;
   const chapter=currentChapter();
   if(!chapter || state.pending.money || document.hidden || simSilent || document.querySelector('dialog[open]')) return;
   const won=[];
@@ -1910,14 +2023,14 @@ function completeGoals() {
   }
   if(!goal) {
     put($('win-kicker'),'第'+(powerLevel()+1)+'章　'+chapter.title);
-    put($('reward-icon'),chapter.icon);
+    if(chapter.icon==='⭐') $('reward-icon').innerHTML=svg('star');else put($('reward-icon'),chapter.icon);
     put($('reward-name'),chapter.power+'！');
     put($('reward-info'),chapter.detail);
     const bonus=state.journey.lastBonus;
     put($('win-bonus'),bonus?'目標達成！　+'+format(bonus)+' コイン獲得':'小目標の報酬は受取済みです');
     prepareChoices(powerLevel());
     const modal=$('chapter-win');
-    modal.showModal();
+    modal.showModal();vibrate(32);
     if(!state.quiet) modal.animate([{scale:'.75',opacity:0},{scale:'1.04',opacity:1},{scale:'1'}],{duration:480});
     shower(true);sound('chapter');
   }
@@ -2049,7 +2162,10 @@ $('goals-open').addEventListener('click',()=>{
   $('road-list').scrollTop=current?current.offsetTop-$('road-list').offsetTop:0;
 });
 $('return-goal').addEventListener('click',()=>{$('chapters').close();focusGuide();});
-$('goal-action').addEventListener('click',()=>currentChapter()?focusGuide():$('goals-open').click());
+$('goal-action').addEventListener('click',()=>{
+  if(deferredReward){deferredReward='';welcome();renderUI();return;}
+  if(currentChapter())focusGuide();else $('goals-open').click();
+});
 
 const nationalButton=document.createElement('button');
 nationalButton.className='buy';
@@ -2076,7 +2192,7 @@ function renderNetwork() {
     return;
   }
   put(regionInfo,area.name+' · 必要な販売数 '+exactCount(state.orders)+' / '+exactCount(area.meals)+' 食 · 全店の単価ボーナス +'+Math.round(CAMPAIGN.regionalBonus*100)+'%');
-  buttonState(nationalButton,'出店する　'+format(area.cost)+' コイン',state.orders>=area.meals && state.money>=area.cost);
+  buttonState(nationalButton,price('出店する',area.cost),state.orders>=area.meals && state.money>=area.cost);
 }
 nationalButton.addEventListener('click',()=>{
   const area=REGIONS[state.journey.regions];
@@ -2114,9 +2230,9 @@ function helpServe(store) {
   const prefix=step=>tutorial?step+'/3　':'';
   if(work) return instruction('shop',null,['調理中です。もうすぐ完成！','お席にお届け中…','お会計中…','食材の搬入中…'][work.role]);
   if(jobTarget(store,2)) return instruction('shop',$('serve'),prefix(3)+'「お会計」で売上を受け取ろう');
-  if(jobTarget(store,1)) return instruction('shop',$('serve'),prefix(2)+'「料理を運ぶ」をタップ');
+  if(jobTarget(store,1)) return instruction('shop',$('serve'),prefix(2)+'右下の「料理を運ぶ」をタップ');
   if(tutorial && store.queue.some(g=>g.stage==='eat')) return instruction('shop',null,'お食事中。次はお会計です');
-  if(jobTarget(store,0)) return instruction('shop',$('cook'),prefix(1)+'「調理する」をタップ');
+  if(jobTarget(store,0)) return instruction('shop',$('cook'),prefix(1)+'下の「調理する」をタップ');
   if(lowStock(store)!==undefined && !store.delivery && !roleCapacity(store,3)){
     return instruction('shop',quickSupply,'「仕入れる」で無料補充しよう');
   }
@@ -2205,6 +2321,57 @@ function focusGuide() {
   }
   bump(el);
 }
+let deferredReward='', previousCoins,previousRate,seenMedals=0;
+function vibrate(ms){
+  if(state.haptic && /Android/i.test(navigator.userAgent)) navigator.vibrate?.(ms);
+}
+function dismiss(dialog){
+  if(['welcome','chapter-win'].includes(dialog.id)){
+    deferredReward=dialog.id;
+    document.body.append($('festivities'));
+  }
+  dialog.close();
+  dirty=true;
+}
+for(const dialog of document.querySelectorAll('dialog')){
+  dialog.addEventListener('click',e=>{
+    const r=dialog.getBoundingClientRect();
+    if(e.target===dialog && (e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)) dismiss(dialog);
+  });
+  if(dialog.querySelector('.icon-button'))continue;
+  const close=document.createElement('button');
+  close.className='icon-button dismiss';close.innerHTML=svg('close');
+  close.setAttribute('aria-label','閉じる');
+  close.onclick=()=>dismiss(dialog);dialog.append(close);
+}
+function delta(id,old,n){
+  const el=$(id);
+  if(old===undefined||old===n||state.quiet||state.light)return;
+  el.animate([{color:n>old?'#008051':'#bb3218',transform:'translateY(-2px)'},{transform:'none'}],{duration:310});
+}
+function badges(store,cash){
+  const next=AREAS[state.stores.length], grade=GRADES[store.grade+1];
+  if(tab==='records')seenMedals=state.medals.length;
+  const flags={
+    staff:ROLES.some((r,i)=>allowedStaff(store,i)&&store.staff[i].n<TUNING.maxStaff&&cash>=priceUp(r.cost*(1+store.id*.36),store.staff[i].n)),
+    equipment:EQUIPMENT.some((e,i)=>state.total>=e.unlock&&store.equipment[i]<TUNING.maxEquipment&&cash>=priceUp(e.cost*(1+store.id*.3),store.equipment[i]-(i===0?1:0)))||
+      grade&&store.sales>=grade[2]&&cash>=Math.ceil(grade[1]*(1+store.id*.24)),
+    menu:FOOD.some((f,i)=>!state.menu[i]&&cash>=f.cost&&state.total>=f.unlock),
+    city:starReward()||next&&cash>=next.cost&&state.total>=next.unlock||state.stores.some(s=>!s.manager&&state.total>=2200&&cash>=managerPrice(s.id)),
+    records:state.medals.length>seenMedals,
+    shop:deferredReward
+  };
+  for(const btn of document.querySelectorAll('[data-tab]')){
+    const id=btn.dataset.tab;
+    btn.classList.toggle('dot',!!flags[id]&&id!==tab);
+  }
+  delta('money',previousCoins,cash);previousCoins=cash;
+  delta('rate',previousRate,currentRate);previousRate=currentRate;
+}
+function price(label,cost){
+  return label+' '+format(cost)+(state.money<cost?'\nあと'+format(cost-state.money):'');
+}
+
 function renderGoal(){
   showEnding();
   completeGoals();
@@ -2223,7 +2390,9 @@ function renderGoal(){
     const fraction=(group.filter(completed).length+(i===journey.claimed?portion:0))/group.length;
     fill.style.width=100*fraction+'%';
   });
-  put($('goal-stamp'),chapter?.icon||'🏆');
+  if(chapter?.icon==='⭐'){
+    if(!$('goal-stamp').firstElementChild) $('goal-stamp').innerHTML=svg('star');
+  }else put($('goal-stamp'),chapter?.icon||'🏆');
   put($('chapter-label'),chapter?'いまの目標　·　第'+(journey.claimed+1)+'章 '+chapter.title:'全'+CHAPTERS.length+'章クリア');
   const opening=goal?.[0]==='flagship' && progress===target && performance.now()<flagshipUntil;
   put($('goal-name'),opening?'旗艦店オープン！':goal?goal[1]:chapter?'章の報酬を受け取ろう':'全国チェーン達成！');
@@ -2232,7 +2401,9 @@ function renderGoal(){
   put($('power-rate'),format(projectedRate())+'/秒');
   guide=goal&&!opening?recommend(goal):null;
   const hint=opening?'第6章クリア！ 新しい力が届きます':guide?.hint||(chapter?'新しい力が待っています':'暖簾分けでさらに強くなろう');
-  put($('goal-hint'),hint);
+  put($('goal-hint'),deferredReward?'タップして報酬を受け取ろう':hint);
+  put($('next-treat'),chapter?'次の楽しみ　'+chapter.power:'次の楽しみ　星を集めて暖簾分け');
+  if(deferredReward) put($('goal-name'),deferredReward==='welcome'?'留守中の売上を受け取ろう':'章の報酬を受け取ろう');
   const mark=guide && (tab===guide.page?guide.button:document.querySelector('[data-tab="'+guide.page+'"]'));
   if(highlighted!==mark){
     highlighted?.classList.remove('guide');
@@ -2246,7 +2417,7 @@ function renderGoal(){
 
 function mutate(cost,change,origin,large=false,message) {
   if(cost>state.money) return false;
-  state.money-=cost;change();bump($('power-rate'));
+  vibrate(12);state.money-=cost;change();bump($('power-rate'));
   celebrate(origin,large);sound(large?'unlock':'buy');if(message) notify(message);
   checkAchievements();save();dirty=true;renderUI();
   return true;
@@ -2425,7 +2596,7 @@ function renderTeamGuide(store) {
 }
 function renderWorkers(store,role,roster) {
   const team=store.staff[role];
-  roster.hidden=!team.n;
+  roster.parentElement.hidden=!team.n;
   if(team.people?.length!==team.n) Object.assign(team,readTeam(team,role));
   while(roster.children.length>team.n) roster.lastElementChild.remove();
   team.people.forEach((person,slot)=>{
@@ -2451,7 +2622,10 @@ function renderWorkers(store,role,roster) {
 const staffUI=ROLES.map((r,i)=>{
   const row=createRow($('staff-list'),r.name,r.icon,'staff-card'), group=buttons(row.node);
   const roster=document.createElement('div');
-  roster.className='team-roster';row.node.append(roster);
+  const details=document.createElement('details');
+  details.innerHTML='<summary>特技・経験値を見る</summary>';
+  details.className='roster-fold';
+  roster.className='team-roster';details.append(roster);row.node.append(details);
   return {...row,roster,hire:action(group,()=>hire(i),true),speed:action(group,()=>train(i,'speed'),true),quality:action(group,()=>train(i,'quality'),true)};
 });
 const gradeUI=createRow($('equipment-list'),'店舗改装','🏠');
@@ -2461,7 +2635,10 @@ const equipUI=EQUIPMENT.map((e,i)=>{
 });
 const foodUI=FOOD.map((dish,i)=>{
   const row=createRow($('food-list'),dish.name,dish.icon,'food-card');
-  const group=buttons(row.node);return {...row,buy:action(group,()=>buyDish(i)),use:action(group,()=>chooseDish(i))};
+  const group=buttons(row.node);row.node.firstChild.replaceChildren(plates[i]);
+  plates[i].alt='';
+  const price=document.createElement('b');row.detail.before(price);
+  return {...row,price,buy:action(group,()=>buyDish(i)),use:action(group,()=>chooseDish(i))};
 });
 const stockUI=STOCK.map(([name,icon],i)=>{
   const row=createRow($('stock-list'),name,icon), group=buttons(row.node);
@@ -2472,7 +2649,9 @@ const branchUI=AREAS.map((area,i)=>{
   return {...row,buy:action(group,()=>openStore(i)),visit:action(group,()=>chooseStore(i)),manager:action(group,()=>hireManager(i))};
 });
 const prestigeUI=createRow($('prestige'),'暖簾分け','⭐','food-card');
+prestigeUI.node.firstChild.innerHTML=svg('star');
 const prestigeButton=action(buttons(prestigeUI.node),()=>{
+  if(deferredReward){deferredReward='';welcome();renderUI();return;}
   const reward=starReward();if(!reward) return;
   $('prestige-summary').textContent='星を '+format(reward)+' 個受け取ります。店舗・雇用・今周回の売上は初期状態に戻り、福引で加入した従業員も対象です。レリック・装飾・まかない券・目標・章の力・全国展開・累計記録・実績・星は引き継ぎます。星ごとに初期資金、基本価格、回転速度が育ちます。';
   $('prestige-dialog').showModal();
@@ -2490,15 +2669,17 @@ const recordUI=medals.map(([name,desc],i)=>{
   return {...row,status};
 });
 function renderUI() {
+  document.body.classList.toggle('light',reducedLoad());
   updateCollectionButton();
   const store=selected(), menu=FOOD[store.menu], cash=state.money;
   const owner=store.tasks.find(t=>t.owner);
-  incomeWindow();
+  incomeWindow();badges(store,cash);
   put($('map-name'),tab==='city'?'ひるまち全域':AREAS[store.id].name);
   const night=isNight();
   put($('clock'),night?'☾ 夜':'☀ 昼');
   put($('map-caption'),tab==='city'?state.stores.length+' 店舗が営業中':GRADES[store.grade][0]+' · '+AREAS[store.id].type);
-  put($('map-detail'),tab==='city'?'⭐ '+format(state.stars):menu.icon+' '+menu.name);
+  if(tab==='city') $('map-detail').innerHTML=svg('star')+format(state.stars);
+  else put($('map-detail'),menu.name);
   if(tab==='shop'){
     const pending=store.queue.find(t=>t.stage==='order'), candidate=jobTarget(store,0);
     const listed=FOOD[(candidate||pending)?.dish??store.menu];
@@ -2523,37 +2704,38 @@ function renderUI() {
       put(row.detail,member.n?member.n+' 人 · 速度 Lv.'+member.speed+' · 品質 Lv.'+member.quality:ROLES[i].task);
       renderWorkers(store,i,row.roster);
       const unlocked=allowedStaff(store,i);
-      buttonState(row.hire,member.n>=TUNING.maxStaff?'定員':unlocked?'雇用 '+format(cost):'累計 '+format(ROLES[i].unlock),unlocked&&cash>=cost&&member.n<TUNING.maxStaff,ROLES[i].name+'を雇用 '+format(cost));
+      buttonState(row.hire,member.n>=TUNING.maxStaff?'定員':unlocked?price('雇用',cost):'累計 '+format(ROLES[i].unlock),unlocked&&cash>=cost&&member.n<TUNING.maxStaff,ROLES[i].name+'を雇用 '+format(cost));
       for(const [kind,label] of [['speed','速度'],['quality','品質']]){
         const fee=priceUp(ROLES[i].cost*(kind==='quality'?.72:.61)*(1+store.id*.36),member[kind]-1);
-        buttonState(row[kind],member[kind]>=15?label+' 最大':label+' '+format(fee),!!member.n&&member[kind]<15&&cash>=fee);
+        buttonState(row[kind],!member.n?label+' · 未雇用':member[kind]>=15?label+' 最大':price(label,fee),!!member.n&&member[kind]<15&&cash>=fee);
       }
     });
   }
   if(tab==='equipment'){
     const next=GRADES[store.grade+1], fee=next?Math.ceil(next[1]*(1+store.id*.24)):0;
     put(gradeUI.detail,next?GRADES[store.grade][0]+' → '+next[0]+' · この店の売上 '+format(store.sales)+' / '+format(next[2]):'旗艦店まで改装済み');
-    buttonState(gradeUI.buy,next?'改装 '+format(fee):'改装済み',!!next&&cash>=fee&&store.sales>=next[2]);
+    buttonState(gradeUI.buy,next?price('改装',fee):'改装済み',!!next&&cash>=fee&&store.sales>=next[2]);
     equipUI.forEach((row,i)=>{
       const e=EQUIPMENT[i], n=store.equipment[i], cost=priceUp(e.cost*(1+store.id*.3),Math.max(0,n-(i===0?1:0))), open=state.total>=e.unlock;
       put(row.detail,(open?e.desc+' · '+n+' 台':'累計 '+format(e.unlock)+' で解放'));
-      buttonState(row.buy,n>=TUNING.maxEquipment?'上限':open?'増設 '+format(cost):'解放前',open&&cash>=cost&&n<TUNING.maxEquipment);
+      buttonState(row.buy,n>=TUNING.maxEquipment?'上限':open?price('増設',cost):'解放前',open&&cash>=cost&&n<TUNING.maxEquipment);
     });
   }
   if(tab==='menu'){
     put($('capacity'),'各 '+capacity(store)+' 個まで');
     foodUI.forEach((row,i)=>{
       const f=FOOD[i], owned=state.menu[i], unlocked=state.total>=f.unlock;
-      put(row.detail,format(salePrice(store,i))+' コイン · 約'+Math.ceil(taskTime(store,0,i,true))+'秒 · '+STOCK[f.ingredient][0]+' ×'+f.units+' · 熟練度 '+masteryLevel(i)+(favorite(store,i)?' · この街で人気':''));
+      put(row.price,format(salePrice(store,i))+' コイン');
+      put(row.detail,'約'+Math.ceil(taskTime(store,0,i,true))+'秒 · '+STOCK[f.ingredient][0]+' ×'+f.units+' · 熟練度 '+masteryLevel(i)+(favorite(store,i)?' · この街で人気':''));
       row.buy.hidden=owned;row.use.hidden=!owned;
-      buttonState(row.buy,unlocked?'解放 '+format(f.cost):'累計 '+format(f.unlock),unlocked&&cash>=f.cost);
+      buttonState(row.buy,unlocked?price('解放',f.cost):'累計 '+format(f.unlock),unlocked&&cash>=f.cost);
       buttonState(row.use,store.menu===i?'提供中':'この店で出す',store.menu!==i);
     });
     stockUI.forEach((row,i)=>{
       const n=store.stock[i], r=store.ranks[i], cost=rankPrice(i,r), open=ingredientOpen(i);
       put(row.detail,open?n+' / '+capacity(store)+' 個 · ランク '+r:'対応メニューを解放すると仕入れ可能');
       buttonState(row.buy,'仕入れ',open&&!owner&&n<capacity(store)&&!store.tasks.some(t=>t.role===3&&t.ingredient===i));
-      buttonState(row.rank,r>=15?'最大':'ランク '+format(cost),open&&r<15&&cash>=cost);
+      buttonState(row.rank,r>=15?'最大':price('ランク',cost),open&&r<15&&cash>=cost);
     });
   }
   if(tab==='city'){
@@ -2563,22 +2745,23 @@ function renderUI() {
       put(row.detail,area.type+' · 人気 '+area.fav.map(j=>FOOD[j].name).join('・')+(branch?' · 売上 '+format(branch.sales):''));
       row.buy.hidden=!!branch;row.visit.hidden=!branch;row.manager.hidden=!branch;
       const open=i===state.stores.length&&state.total>=area.unlock;
-      buttonState(row.buy,open?'開店 '+format(area.cost):'累計 '+format(area.unlock),open&&cash>=area.cost);
+      buttonState(row.buy,open?price('開店',area.cost):'累計 '+format(area.unlock),open&&cash>=area.cost);
       buttonState(row.visit,'店を見る',!!branch);
-      buttonState(row.manager,branch?.manager?'店長あり':'店長 '+format(managerPrice(i)),!!branch&&!branch.manager&&cash>=managerPrice(i)&&state.total>=2200);
+      buttonState(row.manager,branch?.manager?'店長あり':price('店長',managerPrice(i)),!!branch&&!branch.manager&&cash>=managerPrice(i)&&state.total>=2200);
     });
-    put(prestigeUI.detail,'⭐ '+format(state.stars)+' 個 · 初期資金 +'+format(state.stars*TUNING.starCapital)+' · 基本価格 +'+format(state.stars*TUNING.starIncome*100)+'% · 今周回 '+format(state.total)+' / '+format(starGate()));
+    put(prestigeUI.detail,'星 '+format(state.stars)+' 個 · 初期資金 +'+format(state.stars*TUNING.starCapital)+' · 基本価格 +'+format(state.stars*TUNING.starIncome*100)+'% · 今周回 '+format(state.total)+' / '+format(starGate()));
     const reward=starReward();buttonState(prestigeButton,reward?'暖簾分け · 星 +'+format(reward):'暖簾分けを準備中',!!reward);
   }
   if(tab==='records'){
     put($('achievement-count'),'実績 '+state.medals.length+' / '+medals.length);
-    put($('record-summary'),'累計売上 '+format(state.lifetime)+' コイン · 累計 '+format(state.orders)+' 食 · 最高 '+format(state.peak)+' / 秒 · 暖簾分け '+format(state.rounds)+' 回');
+    put($('record-summary'),['累計売上　'+format(state.lifetime)+' コイン','販売数　'+format(state.orders)+' 食','最高売上　'+format(state.peak)+' / 秒','暖簾分け　'+format(state.rounds)+' 回'].join('\n'));
     $('record-summary').className='info-card';
     recordUI.forEach((row,i)=>{const won=state.medals.includes(i);row.node.classList.toggle('locked',!won);put(row.status,won?'達成':'未達成');});
   }
   renderGoal();
 }
 function showTab(next) {
+  document.body.dataset.page=next;
   const changed=tab!==next;tab=next;
   if(changed){resetMap();visual.clear();coins=[];window.scrollTo(0,0);}
   document.querySelectorAll('.panel').forEach(panel=>{panel.hidden=panel.id!==tab;});
@@ -2587,6 +2770,7 @@ function showTab(next) {
     else button.removeAttribute('aria-current');
   });
   renderUI();dirty=true;
+  if(changed&&!state.quiet&&!state.light) $(next).animate([{opacity:.3,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:200});
 }
 document.querySelectorAll('.tabs button').forEach(button=>button.addEventListener('click',()=>{
   const suggested=button.classList.contains('guide');
@@ -2599,7 +2783,12 @@ document.addEventListener('click',e=>{
 $('cook').addEventListener('click',()=>manualJob(0));
 $('serve').addEventListener('click',()=>manualJob(1));
 
+for(const id of ['light','haptic']) $(id).onclick=()=>{
+  state[id]=!state[id];settingsUI();resizeMap();save();
+};
 function settingsUI() {
+  put($('light'),'軽量モード · '+(state.light?'オン':'オフ'));
+  put($('haptic'),'振動 · '+(state.haptic?'オン':'オフ'));
   put($('effects'),'演出 · '+(state.quiet?'ひかえめ':'ふつう'));
   put($('sound'),'効果音 · '+(state.mute?'オフ':'オン'));
   $('volume').value = Math.round(state.volume * 100);
@@ -2637,7 +2826,7 @@ $('import').addEventListener('change',async e=>{
   try {
     if(file.size>300000) throw Error('size');
     const imported=normalize(JSON.parse(await file.text()));
-    stop();clearLottery();state=imported;wall=state.stamp;displayed=state.money;accumulator=0;
+    stop();deferredReward='';clearLottery();state=imported;wall=state.stamp;displayed=state.money;accumulator=0;
     syncVolume(); migrateJourney(); clearGuide(); visual.clear();births.clear();coins=[];particles=[];
     $('settings').close();resume();showTab('shop');notify('保存を読み込みました');
   }catch{put($('save-status'),'この保存ファイルは読み込めませんでした。');}
@@ -2647,13 +2836,14 @@ $('prestige-confirm').addEventListener('click',()=>{
   const reward=starReward();if(!reward) return;
   const old=state;
   state=fresh(Math.min(1e9,old.stars+reward));
-  for(const key of ['rounds','lifetime','orders','medals','peak','mute','quiet','volume','journey','collection']) state[key]=old[key];
+  for(const key of ['rounds','lifetime','orders','medals','peak','mute','quiet','haptic','light','volume','journey','collection']) state[key]=old[key];
   clearLottery();state.rounds++;if(powerLevel()>=7) state.stores[0].manager=true;
   displayed=state.money;clearGuide();visual.clear();births.clear();coins=[];particles=[];
   $('prestige-dialog').close();showTab('shop');
   checkAchievements();save();celebrate(null,true);sound('level');notify('新しい開店 · 星 +'+format(reward));
 });
 function welcome() {
+  if(deferredReward)return;
   if(!state.pending.money||document.hidden) return;
   if(document.querySelector('dialog[open]')&&!$('welcome').open) return;
   const {money,time,orders,dish}=state.pending;
@@ -2661,7 +2851,7 @@ function welcome() {
   const label=hours?hours+' 時間 '+mins%60+' 分':mins?mins+' 分':Math.floor(time)+' 秒';
   put($('away-summary'),label+' の営業で '+format(orders)+' 食を販売しました。');
   put($('away-coins'),'+'+format(money)+' コイン');
-  put($('away-event'),FOOD[dish].icon+' 留守中は '+FOOD[dish].name+' が人気でした。');
+  put($('away-event'),'留守中は '+FOOD[dish].name+' が人気でした。');
   if(!$('welcome').open) $('welcome').showModal();
 }
 for(const id of ['settings','prestige-dialog']) $(id).addEventListener('close',welcome);
@@ -2672,7 +2862,23 @@ $('claim').addEventListener('click',()=>{
   credit(amount,false);
   $('welcome').close();checkAchievements();save();renderUI();celebrate(null,true);sound('level');
 });
+let mapInView=true, fpsSince=0, frames=0;
+const reducedLoad=()=>state.light||slow>42;
+if('IntersectionObserver' in window){
+  new IntersectionObserver(([entry])=>{mapInView=entry.isIntersecting;}).observe(canvas);
+}
+const fpsMeter=new URLSearchParams(location.search).get('debug')==='1'?document.createElement('output'):null;
+if(fpsMeter){
+  fpsMeter.id='fps-meter';document.body.append(fpsMeter);
+}
 function loop(now) {
+  if(fpsMeter){
+    frames++;
+    if(now-fpsSince>=1000){
+      put(fpsMeter,Math.round(frames*1000/(now-fpsSince))+' fps'+(reducedLoad()?' · 軽量':''));
+      fpsSince=now;frames=0;
+    }
+  }
   if(document.hidden){running=0;return;}
   const previous=last;
   sync(now);
@@ -2685,7 +2891,9 @@ function loop(now) {
   if(now-savedAt>=TUNING.saveEvery){save();savedAt=now;}
   displayed+=(state.money-displayed)*Math.min(1,dt*14);
   if(Math.abs(state.money-displayed)<.75) displayed=state.money;
-  put($('money'),format(displayed));drawPower(now);renderMap(now,Math.max(0,dt));
+  put($('money'),format(displayed));drawPower(now);
+  if(mapInView && (tab==='shop'||tab==='city')) renderMap(now,Math.max(0,dt));
+  else if(coins.length||particles.length||screenFlash){coins=[];particles=[];screenFlash=zoomBurst=0;}
   running=requestAnimationFrame(loop);
 }
 function stop() {
@@ -2694,6 +2902,7 @@ function stop() {
 }
 function resume() {
   if(document.hidden||running) return;
+  fpsSince=performance.now();frames=0;
   const now=Date.now();
   accrueAway(Math.max(0,(now-wall)/1000));
   wall=Math.max(now,wall);last=performance.now();uiAt=-Infinity;
@@ -2705,4 +2914,4 @@ document.addEventListener('visibilitychange',()=>document.hidden?stop():resume()
 window.addEventListener('pagehide',stop);
 window.addEventListener('pageshow',e=>{if(e.persisted) resume();});
 new ResizeObserver(resizeMap).observe(canvas);
-migrateJourney();clearGuide();resizeMap();resume();
+migrateJourney();clearGuide();resizeMap();resume();setTimeout(()=>$('splash').remove(),300);
