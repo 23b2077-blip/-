@@ -167,3 +167,129 @@ body.quiet *, body.quiet *::before { transition:none!important }
   }
   #journey, .ledger { margin-bottom:6px }
 }
+
+/* Store team, work experience and specialty pairings. */
+.team-guide { margin-bottom:8px; border-radius:14px; padding:0 12px; background:#e4ecdc; color:#305746; font-size:11px }
+.team-guide summary { display:flex; align-items:center; justify-content:space-between; min-height:48px; list-style:none; cursor:pointer; font-size:13px; font-weight:800 }
+.team-guide summary::-webkit-details-marker { display:none }
+.team-guide summary::after { content:'＋'; font-size:18px }
+.team-guide[open] summary::after { content:'−' }
+.team-guide[open] { padding-bottom:9px }
+.team-guide p { line-height:1.6; margin:0 0 6px }
+.team-guide div { display:flex; justify-content:space-between; padding:4px 0; color:#665e50 }
+.team-guide .linked { font-weight:800; color:#1e5942 }
+.team-roster { width:100%; display:grid; gap:4px }
+.team-roster > div {
+  display:grid; align-items:center; grid-template-columns:29px minmax(0,1fr) auto;
+  background:#f4eedf; border-radius:9px; padding:7px; gap:3px 6px;
+  font-size:11px; color:var(--pine); font-variant-numeric:tabular-nums;
+}
+.team-roster .portrait { font-size:20px; text-align:center; grid-row:span 2 }
+.team-roster b { color:var(--ink) }
+.team-roster progress { height:5px; border-radius:4px }
+.team-roster progress::-webkit-progress-value { background:#568167 }
+.team-roster progress::-moz-progress-bar { background:#568167 }
+.team-roster small { margin:0; text-align:right }
+.team-roster .rare { background:#fff3cf; box-shadow:inset 0 0 0 1px #e8c067 }
+.team-roster .rare b { color:#92591e }
+
+/* Tickets, chapter choices and the collection book */
+#collection-open {
+  margin-left:auto; margin-right:7px; min-height:48px; min-width:76px; padding:3px 7px;
+  background:#ffedbe; border:1px solid #efd393; box-shadow:inset 0 -2px #cb902c25;
+  color:#764922; font-size:10px; line-height:1.35; font-weight:800; border-radius:14px;
+}
+#collection-open span { display:block; font-size:16px }
+#collection-open b { font-size:14px }
+.unclaimed { position:relative }
+.unclaimed::after { content:''; position:absolute; right:2px; top:2px; width:9px; height:9px; border:2px solid #fff9e5; background:var(--accent); border-radius:50% }
+#gold-flash { position:fixed; inset:0; z-index:10; pointer-events:none; opacity:0; background:radial-gradient(ellipse,#fff9d0,#ffca5f) }
+#milestone { position:fixed; top:40%; left:50%; transform:translateX(-50%); padding:10px 16px; white-space:nowrap; border-radius:20px; font-weight:900; color:#76391c; background:linear-gradient(#fff8cf,#ffd87f); box-shadow:0 0 0 2px #edb450,0 4px 24px #5d361535; z-index:12; pointer-events:none; opacity:0 }
+body:has(#goal-banner:not([hidden])) #toast { visibility:hidden }
+#chapter-win { max-height:calc(100dvh - 22px); padding:18px 12px 14px; overflow-y:auto; overscroll-behavior:contain; width:min(390px,calc(100% - 22px)) }
+#chapter-win .win-art { width:56px; height:56px; font-size:29px; margin-bottom:9px }
+#chapter-win #win-title { margin:1px 0; font-size:25px }
+#chapter-win .power-box { margin:9px 0; padding:8px }
+#chapter-win .power-box strong { font-size:19px }
+#chapter-win .power-box p { line-height:1.4 }
+#win-bonus { margin:1px 0 0 }
+.choice-label, #retro-title { font-size:13px; color:var(--pine); margin:10px auto 7px; font-weight:850 }
+.relic-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px }
+.relic-options button {
+  position:relative; display:flex; flex-direction:column; align-items:center; gap:4px;
+  background:var(--card); border-radius:13px; border:1px solid #e4d5bb; padding:8px 3px;
+  min-height:109px; color:var(--ink); line-height:1.35; text-wrap:balance;
+}
+.relic-options button span { font-size:26px }
+.relic-options button b { font-size:12px }
+.relic-options button small { font-size:11px; font-weight:700; color:#486553 }
+.relic-options em { display:block; color:#9a4728; font-weight:850; font-size:12px; font-style:normal; white-space:nowrap }
+.relic-options button[aria-pressed=true] { box-shadow:inset 0 0 0 1px #47775a; border-color:#47775a; background:#e2eedb }
+.relic-options button[aria-pressed=true]::after { content:'✓'; position:absolute; right:4px; top:4px; color:white; width:18px; height:18px; line-height:18px; background:var(--pine); border-radius:50%; font-weight:900; font-size:12px }
+#take-power, #retro-claim { margin-top:11px }
+#collection {
+  padding:0 12px 14px; width:min(410px,calc(100% - 20px));
+  max-height:min(89dvh,740px); overflow:hidden;
+}
+#collection[open] { display:flex; flex-direction:column }
+#collection header, .ticket-strip { display:flex; justify-content:space-between; align-items:center }
+#collection header { padding:6px 0 4px 4px; flex:none }
+#collection header h2 { margin:0; font-size:19px }
+#collection header button { background:transparent }
+#album-tabs { display:grid; grid-template-columns:repeat(3,1fr); background:#ede7d9; border-radius:14px; padding:3px; margin-bottom:10px; flex:none }
+#album-tabs button { min-height:48px; color:#6c5946; font-size:13px; font-weight:800; border-radius:12px; background:none }
+#album-tabs button[aria-pressed=true] { color:#fffbee; background:var(--pine) }
+#album-content { overflow-y:auto; overscroll-behavior:contain }
+#owned-summary { color:var(--pine); margin:10px 0 12px; font-weight:800; font-size:14px }
+#owned-list { text-align:left }
+#owned-list .row>b { font-size:13px; color:#9c542f; padding-right:7px }
+#owned-list p { padding:0 8px }
+#retro { padding-bottom:12px; border-bottom:1px solid var(--line) }
+.ticket-strip { font-size:13px; font-weight:800; margin:2px 6px 8px; color:#77502b }
+.ticket-strip b { font-size:16px; font-variant-numeric:tabular-nums }
+#lottery-stage {
+  --ball: #b5472f; --light:#fff3c7; isolation:isolate; border-radius:16px;
+  position:relative; background:radial-gradient(ellipse at 50% 35%,#fffdf2,var(--light) 75%);
+  overflow:hidden; display:grid; justify-items:center; grid-template-rows:108px auto;
+  padding:10px 6px 14px; border:1px solid #ead6a6;
+}
+#lottery-stage.rare { --ball:#ba7514; --light:#ffdc81; border-color:#e7a438 }
+.sunrays { position:absolute; z-index:-1; inset:0; background:repeating-conic-gradient(from -10deg at 50% 34%,transparent 0deg 14deg,#ffffff68 14deg 26deg); mask-image:linear-gradient(#000 40%,transparent 80%) }
+.capsule, #prize-icon { grid-area:1 / 1; align-self:center; font-size:56px }
+.capsule { width:84px; height:84px; position:relative; filter:drop-shadow(0 6px 0 #6b47131a) }
+.capsule i { display:block; height:50%; position:relative; border:3px solid #723e2e }
+.capsule i:first-child { border-radius:60px 60px 0 0; background:radial-gradient(ellipse at 33% 40%,#ffdabc 0 8%,transparent 11%),linear-gradient(#e8754e,var(--ball)); border-bottom:0; z-index:1 }
+.capsule i:first-child::before { content:'福'; position:absolute; top:22px; left:20px; border-radius:50%; width:32px; height:32px; line-height:32px; font-size:19px; font-style:normal; font-weight:950; color:#8c4028; background:#ffd46d; border:3px solid #713e2c; box-shadow:inset 0 0 0 2px #ffefb4 }
+.capsule i:last-child { border-radius:0 0 60px 60px; background:linear-gradient(#fffef5,#edd5a7) }
+.prize-text { grid-row:2; min-height:74px; display:grid; gap:4px; align-content:center; color:#614429 }
+.prize-text strong { color:#2a5948; font-size:21px; line-height:1.3 }
+.prize-text small { color:#a04a27; font-weight:900; font-size:12px }
+.prize-text span { font-size:12px; font-weight:650 }
+.opened .capsule { visibility:hidden }
+#prize-icon { filter:drop-shadow(0 5px 3px #6b471326) }
+body:not(.quiet) .revealing .capsule { visibility:visible; animation: draw-shine .57s ease-in }
+body:not(.quiet) .revealing .capsule i:first-child { animation: open-top .32s .38s ease-in both }
+body:not(.quiet) .revealing .capsule i:last-child { animation: open-bottom .32s .38s ease-in both }
+body:not(.quiet) .revealing :is(#prize-icon,.prize-text) { animation: spring-in .43s .55s both }
+@keyframes draw-shine { 40% { transform:rotate(-10deg) scale(.96) } 70% { transform:rotate(8deg) scale(1.12); filter:drop-shadow(0 0 16px #f8ae10) } 100% { filter:brightness(1.8) } }
+@keyframes open-top { to { transform:translateY(-80px) rotate(-16deg); opacity:0 } }
+@keyframes open-bottom { to { transform:translateY(60px) rotate(15deg); opacity:0 } }
+@keyframes spring-in { 0% { opacity:0; transform:scale(.42) } 65% { opacity:1; transform:scale(1.13) } to { opacity:1; transform:scale(1) } }
+#roll { margin-top:10px; font-size:14px }
+#pity-label { margin:12px auto 6px; font-weight:800; font-size:12px; color:#744526 }
+#pity-track { display:flex; gap:4px; margin:0 5px }
+#pity-track i { flex:1; height:7px; border-radius:4px; background:#e4d8c2 }
+#pity-track .filled { background:#dc8f26 }
+#draw-rules { font-size:11px; text-align:left; margin:10px 5px 0; line-height:1.55 }
+@media(max-width:385px){
+  .brand { gap:7px }
+  .brand h1 { font-size:19px }
+  .brand p { font-size:8px; letter-spacing:.14em }
+  #collection-open { min-width:71px; padding-inline:4px }
+}
+@media(max-height:680px){
+  #collection { max-height:95dvh }
+  #lottery-stage { grid-template-rows:94px auto; padding-block:6px }
+  #chapter-win { padding-top:10px }
+  #chapter-win .win-art { width:48px; height:48px; font-size:23px }
+}

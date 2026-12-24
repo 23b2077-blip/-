@@ -4,7 +4,7 @@ const TUNING = Object.freeze({
   saveEvery: 4000, offlineHours: 8, priceGrowth: 1.135, step: .25,
   cookOwner: 1, carryOwner: .85, cashOwner: .65, eat: 2.9, delivery: 5,
   maxPeople: 36, maxStaff: 8, maxEquipment: 12, maxQueue: 6,
-  maxParticles: 54, quietParticles: 18, maxDpr: 2, daySeconds: 105,
+  maxParticles: 54, quietParticles: 18, maxDpr: 2, daySeconds: 105, flagshipMs: 2400,
   starThreshold: 18000000, starGrowth: 2.3, starIncome: .75, starCapital: 330, starSpeed: .18
 });
 // A target uses a named metric. Stable ids keep completed objectives across updates.
@@ -14,21 +14,76 @@ const CAMPAIGN = {
   specialty: 1.8, parade: 1.8, starKitchen: 2, national: 3,
   regionalBonus: .18, queueBonus: 5, defaultVolume: .35
 };
+// Chapter targets are cumulative sales counts. Changing a target also updates its label.
+const PACE = {
+  regulars:100, crowd:270, neighbors:600, fans:1080,
+  thousands:2180, chain:3420, secondFans:4610,
+  regionalStep:455, checkpoints:4, checkpointSeconds:15
+};
+const LOTTERY = {
+  perMedal:1, perChapter:3, rareChance:.10, guarantee:10, drawMs:1030,
+  categories:['worker','relic','decor'], firstMilestone:1000, milestoneStep:10
+};
+// Three permanent choices per chapter. The id also names the multiplier used by the simulation.
+const RELICS = [
+  ['luck','💰','福の神','全店の単価',15],
+  ['cook','🔪','匠の包丁','調理速度',20],
+  ['line','🏮','行列ちょうちん','来店ペース',20],
+
+  ['home','🍙','元祖の味','本店の単価',20],
+  ['carry','🛎️','銀のベル','配膳速度',30],
+  ['xp','📒','修業手帳','獲得経験値',50],
+
+  ['favorite','💌','地元の愛','地域の人気料理の単価',30],
+  ['buzz','📣','口コミ','販売数による評判',35],
+  ['stock','🚚','朝市直送','仕入れ速度',40],
+
+  ['branch','🏘️','商店街の縁','支店の単価',30],
+  ['cash','🧮','達人のそろばん','会計速度',35],
+  ['clean','🧹','お掃除名人','掃除速度',50],
+
+  ['premium','🍽️','銀食器','寿司以上の料理の単価',22],
+  ['staff','🍱','特製まかない','自動作業速度',15],
+  ['bonus','🎁','ご祝儀袋','小目標の報酬',50],
+
+  ['tower','🏰','金の看板','大型店・旗艦店の単価',35],
+  ['eat','🍵','食後のお茶','食事のペース',25],
+  ['night','🌙','月見うさぎ','夜の単価',65],
+
+  ['stars','🌠','星降る夜','星がある間の単価',25],
+  ['supply','🧺','大入りかご','一度の搬入量',35],
+  ['coach','🎓','名人の教え','従業員の経験値',75],
+
+  ['manager','🔑','店長の鍵','店長のいる店の単価',28],
+  ['order','🛵','特急便','来店ペース',30],
+  ['chef','🔥','黄金のコンロ','調理速度',35],
+
+  ['nation','🗾','全国の絆','全国展開後の単価',40],
+  ['master','👑','料理王の冠','全作業速度',25],
+  ['festival','🎆','お祭りの笛','来店ペース',50]
+].map(([id,icon,name,stat,pct])=>({id,icon,name,stat,pct}));
+const RELIC_BY_ID=Object.fromEntries(RELICS.map(r=>[r.id,r]));
+const DECOR = [
+  ['sakura','🌸','桜の花飾り'], ['bamboo','🎋','願いの笹'], ['cat','🐱','招き猫'],
+  ['sunflower','🌻','ひまわり鉢'], ['fish','🎏','こいのぼり'], ['chimes','🎐','夏の風鈴']
+].map(([id,icon,name])=>({id,icon,name}));
+const orderGoal=id=>[id,'通算'+PACE[id].toLocaleString('ja-JP')+'食を届けよう','orders',PACE[id]];
+
 const REGIONS = [
-  { name: '北海道・東北', count: 7, meals: 4200, cost: 5000000 },
-  { name: '関東・中部', count: 16, meals: 4500, cost: 15000000 },
-  { name: '近畿・中国', count: 12, meals: 4800, cost: 45000000 },
-  { name: '四国・九州・沖縄', count: 12, meals: 5100, cost: 120000000 }
+  { name: '北海道・東北', count: 7, meals: PACE.secondFans+1*PACE.regionalStep, cost: 5000000 },
+  { name: '関東・中部', count: 16, meals: PACE.secondFans+2*PACE.regionalStep, cost: 15000000 },
+  { name: '近畿・中国', count: 12, meals: PACE.secondFans+3*PACE.regionalStep, cost: 45000000 },
+  { name: '四国・九州・沖縄', count: 12, meals: PACE.secondFans+4*PACE.regionalStep, cost: 120000000 }
 ];
 // Optional investments to suggest during longer sales targets, in order of meals sold.
 const SALES_TIPS = [
-  [65, 'hire', 4], [100, 'equipment', 6],
-  [200, 'equipment', 2], [285, 'equipment', 5],
-  [460, 'equipment', 4], [610, 'equipment', 6, 2],
-  [880, 'equipment', 2, 2], [1100, 'equipment', 5, 2],
+  [62, 'hire', 4], [85, 'equipment', 6],
+  [155, 'equipment', 2], [230, 'equipment', 5],
+  [380, 'equipment', 4], [520, 'equipment', 6, 2],
+  [800, 'equipment', 2, 2], [980, 'equipment', 5, 2],
   [1450, 'equipment', 3, 2], [1750, 'equipment', 6, 3],
-  [2230, 'equipment', 2, 3], [2600, 'equipment', 4, 2],
-  [3100, 'grade', 1], [3280, 'grade', 2], [3500, 'grade', 3], [3750, 'grade', 4]
+  [2460, 'equipment', 2, 3], [3000, 'equipment', 4, 2],
+  [PACE.chain+100, 'grade', 1], [PACE.chain+280, 'grade', 2], [PACE.chain+500, 'grade', 3], [PACE.chain+750, 'grade', 4]
 ];
 const CHAPTERS = [
   {
@@ -48,7 +103,7 @@ const CHAPTERS = [
       ['secondDish', 'メニューを2品にしよう', 'dishes', 2],
       ['fixtures', '設備を2つ買おう', 'fixtures', 2],
       ['diner', '小さな食堂に改装しよう', 'grade', 1],
-      ['regulars', '通算150食を届けよう', 'orders', 150]
+      orderGoal('regulars')
     ]
   },
   {
@@ -59,7 +114,7 @@ const CHAPTERS = [
       ['fourDishes', 'メニューを4品にしよう', 'dishes', 4],
       ['popular', '人気店に改装しよう', 'grade', 2],
       ['perSecond', '毎秒売上55を記録しよう', 'peak', 55],
-      ['crowd', '通算370食を届けよう', 'orders', 370]
+      orderGoal('crowd')
     ]
   },
   {
@@ -69,7 +124,7 @@ const CHAPTERS = [
       ['branch', '2号店を開こう', 'stores', 2],
       ['leaders', '店長を2人迎えよう', 'managers', 2],
       ['sushi', 'メニューを5品にしよう', 'dishes', 5],
-      ['neighbors', '通算765食を届けよう', 'orders', 765]
+      orderGoal('neighbors')
     ]
   },
   {
@@ -80,7 +135,7 @@ const CHAPTERS = [
       ['trio', '3店舗を店長に任せよう', 'managers', 3],
       ['steak', 'メニューを6品にしよう', 'dishes', 6],
       ['restaurant', '大型店に改装しよう', 'grade', 3],
-      ['fans', '通算1,280食を届けよう', 'orders', 1280]
+      orderGoal('fans')
     ]
   },
   {
@@ -90,8 +145,8 @@ const CHAPTERS = [
       ['fourth', '4号店を開こう', 'stores', 4],
       ['fourManagers', '4店舗を店長に任せよう', 'managers', 4],
       ['feast', 'メニューを7品にしよう', 'dishes', 7],
-      ['flagship', '旗艦店に改装しよう', 'grade', 4],
-      ['thousands', '通算2,000食を届けよう', 'orders', 2000]
+      orderGoal('thousands'),
+      ['flagship', '旗艦店に改装しよう', 'grade', 4]
     ]
   },
   {
@@ -101,7 +156,7 @@ const CHAPTERS = [
       ['allStores', '全5エリアに出店しよう', 'stores', 5],
       ['allManagers', '全店を店長に任せよう', 'managers', 5],
       ['allDishes', '全9品を解放しよう', 'dishes', 9],
-      ['chain', '通算3,000食を届けよう', 'orders', 3000],
+      orderGoal('chain'),
       ['star', '暖簾分けをしよう', 'rounds', 1]
     ]
   },
@@ -112,7 +167,7 @@ const CHAPTERS = [
       ['recipeBook', '再び全9品を揃えよう', 'rebuiltDishes', 9],
       ['rebuilt', '再び5店舗に広げよう', 'rebuiltStores', 5],
       ['recruited', '新しい5店を自動化しよう', 'rebuiltManagers', 5],
-      ['secondFans', '通算3,900食を届けよう', 'orders', 3900]
+      orderGoal('secondFans')
     ]
   },
   {
@@ -128,6 +183,13 @@ const CHAPTERS = [
 ];
 const allGoals = CHAPTERS.flatMap(chapter => chapter.goals);
 
+const CAREER = {
+  thresholds:[0,6,18,42,85,160,280,450,700,1000],
+  xpPerTask:[1,1,1,8,15], rareStart:4, rareSpeed:4, perLevel:1,
+  skillSpeed:5, coordinatorSpeed:3, coordinatorXP:1.25, synergyPrice:5,
+  skills:['火加減の匠','接客上手','そろばん名人','目利き','磨き上手','段取り上手'],
+  pairs:[[0,3],[1,2],[4,5]]
+};
 const ROLES = [
   { name:'調理担当', icon:'👩‍🍳', cost:1050, unlock:0, task:'コンロで料理を作る', color:'#a6513d' },
   { name:'配膳担当', icon:'🧑‍🦱', cost:210, unlock:390, task:'できた料理を席に運ぶ', color:'#c8844d' },
@@ -196,13 +258,118 @@ function format(n) {
   const scale=Math.floor(Math.log10(n)/3);
   return scale<=5?(n/1000**scale).toFixed(1)+['','K','M','B','T','Qa'][scale]:n.toExponential(1);
 }
+function workerProfile(role,slot,saved) {
+  return {
+    xp:num(saved?.xp,CAREER.thresholds.at(-1)),
+    skill:slot%2?5:role, rare:saved?.rare===true
+  };
+}
+function readTeam(r,role) {
+  const n=whole(r?.n,TUNING.maxStaff);
+  return {
+    n,speed:Math.max(1,whole(r?.speed,15)),quality:Math.max(1,whole(r?.quality,15)),
+    turn:whole(r?.turn,Math.max(0,n-1)),
+    people:Array.from({length:n},(_,i)=>workerProfile(role,i,r?.people?.[i]))
+  };
+}
+function newCollection(){
+  return {tickets:0,claimed:[],relics:{},decorations:{},pity:0,draws:0};
+}
+function readCollection(raw,chapters,medals){
+  const c=newCollection();
+  if(!raw){
+    c.tickets=chapters*LOTTERY.perChapter+medals*LOTTERY.perMedal;
+    return c;
+  }
+  c.tickets=whole(raw.tickets,1e6);
+  c.draws=whole(raw.draws,1e8);
+  c.pity=whole(raw.pity,LOTTERY.guarantee-1);
+  c.claimed=CHAPTERS.map((_,i)=>i).filter(i=>i<chapters && Array.isArray(raw.claimed) && raw.claimed.includes(i));
+  for(const [key,catalog] of [['relics',RELICS],['decorations',DECOR]]){
+    for(const id of Object.keys(raw[key]||{})){
+      const count=whole(raw[key][id],1e4);
+      if(count && catalog.some(item=>item.id===id)) c[key][id]=count;
+    }
+  }
+  return c;
+}
+// Duplicate copies have diminishing returns, including copies from the lottery.
+function percentFor(item,n){
+  return Math.round(item.pct*Math.sqrt(n));
+}
+function factor(id){
+  const n=state.collection.relics[id];
+  return n?1+percentFor(RELIC_BY_ID[id],n)/100:1;
+}
+function relicPrice(store,id){
+  let bonus=factor(store.id?'branch':'home');
+  if(store.grade>=3) bonus*=factor('tower');
+  if(store.manager) bonus*=factor('manager');
+  if(id>=4) bonus*=factor('premium');
+  if(state.stars) bonus*=factor('stars');
+  if(state.journey.regions) bonus*=factor('nation');
+  if(isNight()) bonus*=factor('night');
+  return bonus*factor('luck');
+}
+function isNight(){
+  return Math.sin(((state.elapsed/TUNING.daySeconds)%1-.41)*2*Math.PI)>.38;
+}
+const ROLE_RELIC=['cook','carry','cash','stock','clean'];
+function taskBonus(role,owner){
+  return factor(ROLE_RELIC[role])*factor('master')*(role===0?factor('chef'):1)*(owner?1:factor('staff'));
+}
+function pickRelic(index,item){
+  const c=state.collection;
+  if(!item || c.claimed.includes(index) || Math.floor(RELICS.indexOf(item)/3)!==index) return false;
+  c.claimed.push(index);
+  c.relics[item.id]=(c.relics[item.id]||0)+1;
+  return true;
+}
+function drawCollection(time){
+  const inventory=state.collection, bob=state.quiet?0:Math.sin(time*2)*1.6;
+  let i=0;
+  for(const id in inventory.decorations){
+    const item=DECOR.find(d=>d.id===id);
+    const x=i%2?415:25, y=89+Math.floor(i/2)*53+bob;
+    path('#94522e',2,[[x,y+6],[x,y+17]]);
+    oval(x,y+16,12,3,'#59382452');
+    rr(x-9,y+9,18,7,3,'#ab5437');
+    rr(x-11,y+6,22,4,2,'#f8bd70');
+    text(item.icon,x,y-4,23);
+    if(inventory.decorations[id]>1) glint(x+10,y-11,4,'#fff388');
+    i++;
+  }
+  if(time*1000<flagshipUntil) return; // Keep the grand opening ribbon legible.
+  // Show the five newest distinct charms at the front of the shop.
+  const keys=Object.keys(inventory.relics);
+  for(let i=0;i<Math.min(5,keys.length);i++){
+    const item=RELIC_BY_ID[keys[keys.length-1-i]], x=29+i*27, y=286+bob*(i%2?1:-1);
+    oval(x,y+2,13,13,'#885229');
+    oval(x,y,13,13,'#ebb657');
+    oval(x,y,10.5,10.5,'#fff4d6');
+    text(item.icon,x,y,15);
+    if(!state.quiet) glint(x+8,y-8,2+Math.sin(time*4+i)*1.8,'#fffbd3');
+  }
+}
+function checkMilestone(previous,total){
+  if(total<LOTTERY.firstMilestone || document.hidden || simSilent) return;
+  let milestone=LOTTERY.firstMilestone;
+  while(milestone<=total/LOTTERY.milestoneStep) milestone*=LOTTERY.milestoneStep;
+  if(previous>=milestone) return;
+  sound('milestone');
+  const badge=$('milestone');
+  put(badge,'累計売上 '+format(milestone)+' 突破！');
+  if(!state.quiet) $('gold-flash').animate([{opacity:0},{opacity:.62,offset:.15},{opacity:0}],{duration:430});
+  badge.animate([{opacity:0},{opacity:1,offset:.1},{opacity:1,offset:.82},{opacity:0}],{duration:1700});
+}
+
 function newStore(id) {
-  return {id,grade:0,manager:false,staff:ROLES.map(()=>({n:0,speed:1,quality:1})),equipment:EQUIPMENT.map((_,i)=>i===0?1:0),
+  return {id,grade:0,manager:false,staff:ROLES.map((_,i)=>readTeam(null,i)),equipment:EQUIPMENT.map((_,i)=>i===0?1:0),
     menu:0,stock:STOCK.map((_,i)=>i===0?18:0),ranks:STOCK.map(()=>1),sales:0,served:0,clean:0,
     queue:[],tasks:[],arrival:.7,delivery:0,serial:0};
 }
 function fresh(stars=0) {
-  return {v:1,volume:CAMPAIGN.defaultVolume,journey:{claimed:0,done:[],regions:0,tutorial:0,ending:false},money:stars*TUNING.starCapital,total:0,lifetime:0,orders:0,stars,rounds:0,menu:FOOD.map((_,i)=>i===0),
+  return {v:1,collection:newCollection(),volume:CAMPAIGN.defaultVolume,journey:{claimed:0,done:[],regions:0,tutorial:0,ending:false},money:stars*TUNING.starCapital,total:0,lifetime:0,orders:0,stars,rounds:0,menu:FOOD.map((_,i)=>i===0),
     mastery:FOOD.map(()=>0),medals:[],stores:[newStore(0)],elapsed:0,stamp:Date.now(),pending:{money:0,time:0,orders:0,dish:0},
     recent:[],peak:0,mute:false,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches,selected:0};
 }
@@ -223,7 +390,7 @@ function normalize(raw) {
     if(!saved||typeof saved!=='object') throw Error('store');
     const store=newStore(id);
     store.grade=whole(saved.grade,GRADES.length-1); store.manager=saved.manager===true;
-    store.staff=ROLES.map((_,i)=>{const r=saved.staff?.[i];return {n:whole(r?.n,TUNING.maxStaff),speed:Math.max(1,whole(r?.speed,15)),quality:Math.max(1,whole(r?.quality,15))};});
+    store.staff=ROLES.map((_,i)=>readTeam(saved.staff?.[i],i));
     store.equipment=EQUIPMENT.map((_,i)=>Math.max(i===0?1:0,whole(saved.equipment?.[i],TUNING.maxEquipment)));
     store.menu=whole(saved.menu,FOOD.length-1);
     if(!out.menu[store.menu]) store.menu=0;
@@ -263,6 +430,7 @@ function normalize(raw) {
   }else{
     journey.legacy=true;
   }
+  out.collection=readCollection(raw.collection,journey.claimed,out.medals.length);
   return out;
 }
 let state=fresh(), storageOK=true;
@@ -285,14 +453,37 @@ function mult() {
 const speedBonus=()=>1+state.stars*TUNING.starSpeed;
 const masteryLevel=i=>1+Math.floor(Math.log1p(state.mastery[i]/7)/Math.log(2));
 const priceUp=(base,n)=>Math.ceil(base*TUNING.priceGrowth**n);
-const rep=store=>Math.min(99,Math.floor(Math.sqrt(store.served)*2.2)+store.grade*7+store.equipment[5]*3+store.equipment[6]*2+
+const rep=store=>Math.min(99,Math.floor(Math.sqrt(store.served)*2.2*factor("buzz"))+store.grade*7+store.equipment[5]*3+store.equipment[6]*2+
   store.staff.reduce((n,r)=>n+(r.n?(r.speed+r.quality-2)*.55:0),0)+Math.min(12,store.clean)+Math.min(12,masteryLevel(store.menu)-1));
 const favorite=(store,id)=>AREAS[store.id].fav.includes(id);
+const workerName=(store,role,slot)=>NAMES[(role*3+slot+store.id)%NAMES.length];
+function workerLevel(person) {
+  let level=1;
+  while(level<CAREER.thresholds.length && person.xp>=CAREER.thresholds[level]) level++;
+  return level;
+}
+function workerSpeed(person){
+  if(!person) return 0;
+  const speed=person.skill===5?CAREER.coordinatorSpeed:CAREER.skillSpeed;
+  return speed+(workerLevel(person)-1)*CAREER.perLevel+(person.rare?CAREER.rareSpeed:0);
+}
+// The first hire in each role is a specialist, the second a coordinator.
+function hasSkill(store,skill){
+  return skill===5?store.staff.some(team=>team.n>=2):store.staff[skill].n>0;
+}
+function hasPair(store,pair){
+  return hasSkill(store,pair[0])&&hasSkill(store,pair[1]);
+}
+function synergyBonus(store){
+  let bonus=0;
+  for(const pair of CAREER.pairs) if(hasPair(store,pair)) bonus+=CAREER.synergyPrice;
+  return bonus;
+}
 function salePrice(store,id) {
   const food=FOOD[id];
   const quality=store.staff.reduce((n,r)=>n+(r.n?(r.quality-1)*.055:0),0);
-  return Math.round(food.price*(1+(masteryLevel(id)-1)*.14)*(1+(store.ranks[food.ingredient]-1)*.15)*
-    (1+rep(store)*.012+quality)*(1.22**store.grade)*(favorite(store,id)?1.18:1)*mult());
+  return Math.round(food.price*(1+synergyBonus(store)/100)*(1+(masteryLevel(id)-1)*.14)*(1+(store.ranks[food.ingredient]-1)*.15)*
+    (1+rep(store)*.012+quality)*(1.22**store.grade)*(favorite(store,id)?1.18*factor("favorite"):1)*mult()*relicPrice(store,id));
 }
 function save() {
   state.stamp=wall;
@@ -304,6 +495,10 @@ function notify(message) {
 }
 // Pitches are semitones above middle C. Beat and decay are in seconds.
 const CUES = {
+  jackpot:  {notes:[0,4,7,12,16,19,24], beat:.072, decay:.32},
+  reveal:   {notes:[12,16,19,24], beat:.065, decay:.26},
+  roll:     {notes:[-5,0,4,7,12,16], beat:.085, decay:.14, wave:'triangle'},
+  milestone:{notes:[7,14,19,23], beat:.073, decay:.27},
   tap:      {notes:[7], beat:0, decay:.08, wave:'triangle'},
   cook:     {notes:[0,5], beat:.055, decay:.13, wave:'triangle'},
   done:     {notes:[16,12], beat:.10, decay:.25},
@@ -316,6 +511,7 @@ const CUES = {
   unlock:   {notes:[0,7,14,16,12], beat:.09, decay:.34},
   power:    {notes:[-12,0,4,7,12,19], beat:.075, decay:.37},
   chapter:  {notes:[0,4,7,12,9,7,4,5,9,12,16,14], beat:.115, decay:.32},
+  flagship: {notes:[0,4,7,12,7,12,16,19,17,16,12,9,11,14,17,19,24], beat:.105, decay:.38},
   ending:   {notes:[0,4,7,12,16,14,12,7,9,12,17,16,14,7,12,16,19,24], beat:.125, decay:.48}
 };
 const lastCue = new Map();
@@ -372,7 +568,7 @@ function sound(kind) {
   if (gap < .075) return;
   lastCue.set(kind, now);
   const rank = state.journey.claimed;
-  const fanfare = kind === 'chapter' || kind === 'ending';
+  const fanfare = kind === 'chapter' || kind === 'ending' || kind === 'flagship';
   const notes = kind === 'chapter' ? [...cue.notes.slice(0, 3 + rank), 7, 12] : cue.notes;
   if (kind === 'coin') saleCombo = gap <= 4.5 ? Math.min(10, saleCombo + 1) : 0;
   const root = rank * .5 + (kind === 'coin' ? saleCombo * .5 : 0);
@@ -381,6 +577,10 @@ function sound(kind) {
   notes.forEach((note, index) => {
     const start = now + index * cue.beat;
     chime(root + note, start, cue.decay, level, cue.wave);
+    if (kind === 'flagship' && index % 4 === 0) {
+      const chord = root + [-12,-12,-7,-5,0][index/4];
+      for (const interval of [0,4,7]) chime(chord+interval,start,index===cue.notes.length-1 ? .95 : .48,.042,'triangle');
+    }
     if (fanfare && index % 3 === 0) chime(root - 12, start, .46, level * .66, 'triangle');
     if (index !== notes.length - 1) return;
     if (fanfare || rank >= 2) chime(root + note - 12, start, cue.decay, level * .43);
@@ -391,6 +591,7 @@ function sound(kind) {
 function credit(value, live=true) {
   if(!(value>0)) return;
   state.money=Math.min(LIMIT,state.money+value); state.total=Math.min(LIMIT,state.total+value);state.lifetime=Math.min(LIMIT,state.lifetime+value);
+  checkMilestone(state.lifetime-value,state.lifetime);
   if(!live) return;
   const bucket=Math.floor(state.elapsed);
   const end=state.recent.at(-1);
@@ -402,17 +603,22 @@ function payGuest(store,t) {
   const value=t.price||salePrice(store,t.dish);
   store.sales+=value;store.served++;state.orders++;state.mastery[t.dish]++;
   if(offlineTally){offlineTally.money+=value;offlineTally.orders++;offlineTally.dishes[t.dish]++;}
-  else {credit(value);if(store===selected()) sound('coin');}
+  else {
+    credit(value);
+    if(store===selected()) sound('coin');
+    checkSalesReward();
+  }
   t.stage='leave';t.time=1.25;
   dirty=true;
 }
 function roleCapacity(store,index) {
   return Math.max(store.staff[index].n,store.manager || (index===1 && powerLevel()>=1) ? 1 : 0);
 }
-function taskTime(store,role,dish,owner) {
+function taskTime(store,role,dish,owner,slot=0) {
   const member=store.staff[role];
-  const teamSpeed=owner?1:(1+(member.speed-1)*.19)*(powerLevel()>=5?CAMPAIGN.veterans:1);
-  const speed=teamSpeed*speedBonus()*(role===0 && powerLevel()>=2?CAMPAIGN.cooking:1);
+  const teamSpeed=owner?1:(1+(member.speed-1)*.19)*(powerLevel()>=5?CAMPAIGN.veterans:1)*
+    (1+workerSpeed(member.people?.[slot])/100);
+  const speed=teamSpeed*taskBonus(role,owner)*speedBonus()*(role===0 && powerLevel()>=2?CAMPAIGN.cooking:1);
   const eq=store.equipment;
   if(role===0) return Math.max(.36,FOOD[dish].time/(speed*(1+eq[0]*.15+eq[1]*.12)));
   if(role===1) return Math.max(.33,TUNING.carryOwner/(speed*(1+eq[1]*.13)));
@@ -441,7 +647,7 @@ function startTask(store,role,slot,owner=false,manualIngredient) {
   if(role===4 && (store.clean>=11 || !store.served)) return false;
   if(role===0) store.stock[FOOD[target.dish].ingredient]-=FOOD[target.dish].units;
   if(target) target.stage=['cooking','carrying','paying'][role];
-  const duration=taskTime(store,role,target?.dish||0,owner);
+  const duration=taskTime(store,role,target?.dish||0,owner,slot);
   store.tasks.push({role,slot,owner,id:target?.id||0,rem:duration,duration,ingredient});
   if(owner){
     if(role<=2) state.journey.tutorial=Math.max(state.journey.tutorial,role+1);
@@ -449,9 +655,26 @@ function startTask(store,role,slot,owner=false,manualIngredient) {
   }
   return true;
 }
+function earnExperience(store,{role,slot}){
+  const worker=store.staff[role].people?.[slot];
+  const max=CAREER.thresholds.at(-1);
+  if(!worker || worker.xp>=max) return;
+  const level=workerLevel(worker);
+  const points=CAREER.xpPerTask[role]*(worker.skill===5?CAREER.coordinatorXP:1);
+  worker.xp=Math.min(max,worker.xp+points*factor('xp')*factor('coach'));
+  if(workerLevel(worker)===level || simSilent || selected()!==store) return;
+  dirty=true;
+  births.set(store.id+':r'+role+'-'+slot,performance.now());
+  if(!document.querySelector('dialog[open]') && tab!=='city'){
+    notify('✨ '+workerName(store,role,slot)+' が Lv.'+workerLevel(worker)+' に成長！');
+    celebrate(workerSpot(store,role,slot,null,false,0),false,false,8);
+    sound('level');
+  }
+}
 function finishTask(store,task) {
+  if(!task.owner) earnExperience(store,task);
   if(task.role===3) {
-    const count=Math.ceil(capacity(store)*(.76+(task.owner?0:store.staff[3].quality*.055)));
+    const count=Math.ceil(capacity(store)*factor('supply')*(.76+(task.owner?0:store.staff[3].quality*.055)));
     const i=task.ingredient;store.stock[i]=Math.min(capacity(store),store.stock[i]+count);
     store.delivery=.75;dirty=true;if(task.owner&&!simSilent) save();return;
   }
@@ -463,7 +686,7 @@ function finishTask(store,task) {
     if(!simSilent && store===selected()) sound('done');
   }
   if(task.role===1){
-    t.stage='eat';t.time=TUNING.eat/(1+store.grade*.085);
+    t.stage='eat';t.time=TUNING.eat/(factor('eat')*(1+store.grade*.085));
     if(!simSilent&&store===selected()&&tab!=='city') {
       const [x,y]=seatPosition(store,t.seat);
       floatCoin(x,y,t.price);sound('serve');
@@ -487,7 +710,7 @@ function advanceQueue(store) {
 function arrivalInterval(store) {
   const base=1+rep(store)*.018+store.grade*.14+store.equipment[5]*.19;
   const traffic=(powerLevel()>=3?CAMPAIGN.popularity:1)*(powerLevel()>=7?CAMPAIGN.parade:1);
-  return Math.max(TUNING.step,4.9/(speedBonus()*base*traffic));
+  return Math.max(TUNING.step,4.9/(speedBonus()*base*traffic*factor('line')*factor('order')*factor('festival')));
 }
 function stepStore(store,dt) {
   store.delivery=Math.max(0,store.delivery-dt);
@@ -516,8 +739,12 @@ function stepStore(store,dt) {
   for(let role=0;role<ROLES.length;role++){
     const count=roleCapacity(store,role);
     if(!count) continue;
-    for(let slot=0;slot<count;slot++){
-      if(!store.tasks.some(t=>t.role===role&&!t.owner&&t.slot===slot)&&!startTask(store,role,slot)) break;
+    const team=store.staff[role],first=team.turn||0;
+    for(let i=0;i<count;i++){
+      const slot=(first+i)%count;
+      if(store.tasks.some(t=>t.role===role&&!t.owner&&t.slot===slot)) continue;
+      if(!startTask(store,role,slot)) break;
+      team.turn=(slot+1)%count;
     }
   }
 }
@@ -713,6 +940,116 @@ function lantern(x,y,time,gold) {
   for(let i=0;i<3;i++) rr(x-6,y-5+i*4,12,1,.5,'#873a2744');
   rr(x-1,y+10,2,4,1,'#c26637');
 }
+let flagshipUntil=0;
+const flagshipOpenings=new WeakMap();
+function flagshipFacade(store,time) {
+  const age=time-(flagshipOpenings.get(store)??-Infinity);
+  const opening=state.quiet?1:clamp(age/.75,0,1);
+  const teal='#20524d', lacquer='#7c2f2b', brass='#e3a640', ivory='#ffecab';
+  // The upper floors unfold from the counter when a flagship opens.
+  ctx.save();
+  ctx.translate(220,105);
+  ctx.scale(1,1-(1-opening)**3*Math.cos(opening*9));
+  ctx.translate(-220,-105);
+  for(const [width,y,count] of [[300,44,14],[194,23,8]]){
+    const left=220-width/2;
+    rr(left,y,width,31,6,teal);
+    rr(left+4,y+2,width-8,27,4,'#af5841');
+    const gap=(width-10)/count;
+    for(let i=0;i<count;i++){
+      const x=left+5+gap*(i+.5);
+      rr(x-8,y+3,16,22,7,'#70392a');
+      rr(x-6,y+5,12,17,5,i%3?ivory:'#ffc45e');
+      rr(x-6,y+11,12,1,0,'#bd773d');
+      rr(x-.5,y+5,1,17,0,'#bd773d');
+    }
+    rr(left-4,y-4,width+8,8,4,teal);
+    rr(left-4,y,width+8,2,1,brass);
+  }
+  // Round pavilion and the original steaming bowl crest.
+  rr(185,7,70,77,34,'#193f40');
+  rr(189,10,62,70,31,brass);
+  rr(192,13,56,67,28,teal);
+  oval(220,40,22,22,ivory);
+  oval(220,40,19,19,'#bb4831');
+  ctx.fillStyle='#fff4cd';ctx.beginPath();ctx.arc(220,40,13,0,Math.PI);ctx.fill();
+  rr(214,52,12,3,1.5,'#fff4cd');
+  for(const x of [214,220,226]) path(ivory,2,[[x,36],[x+1.5,33],[x-1,29]]);
+  rr(53,69,334,36,9,teal);
+  rr(51,67,338,5,2,brass);
+  rr(53,96,334,6,2,brass);
+  rr(53,98,334,2,1,ivory);
+  for(const side of [-1,1]){
+    for(let i=0;i<4;i++){
+      const x=220+side*(85+i*22);
+      rr(x-10,73,20,22,4,i%2?'#266158':'#2c7567');
+      glint(x,84,4,ivory);
+    }
+  }
+  rr(142,62,156,42,9,'#512d25');
+  rr(144,61,152,39,8,brass);
+  rr(147,64,146,33,6,lacquer);
+  const national=powerLevel()>=9;
+  text(national?'全国ひるまち旗艦店':'ひるまち旗艦店',220,81,national?14:15,ivory,900);
+  for(const x of [156,284]) glint(x,80,4,ivory);
+  ctx.restore();
+  // Gold-capped pillars, lanterns and a velvet path at the entrance.
+  for(const edge of [61,361]){
+    rr(edge,103,18,152,4,lacquer);
+    rr(edge+4,108,4,132,2,'#ba4937');
+    for(const y of [105,119,234,243]) rr(edge-1,y,20,5,2,brass);
+    for(let j=0;j<4;j++) lantern(edge===61?70+24*j:370-24*j,114,time+j,j%2===0);
+  }
+  rr(181,249,78,24,2,brass);
+  rr(184,249,72,27,2,lacquer);
+  rr(190,249,60,27,1,'#c14b37');
+  for(const x of [174,266]){
+    rr(x-2,248,4,17,2,'#936330');
+    oval(x,247,5,5,brass);
+    oval(x-1.5,245,2,2,ivory);
+  }
+}
+function flagshipLights(store,time,dark) {
+  const age=time-(flagshipOpenings.get(store)??-Infinity);
+  const opening=age>=0 && age<2.8;
+  for(let i=0;i<18;i++){
+    const x=220+(i%2?1:-1)*(78+Math.floor(i/2)*11);
+    const pulse=state.quiet?1:.72+.28*Math.sin(time*4+i);
+    oval(x,69,1.8*pulse,1.8*pulse,'#fff6b2');
+  }
+  if(dark>.02){
+    ctx.globalAlpha=dark;
+    for(const x of [120,220,320]){
+      const glow=ctx.createRadialGradient(x,66,4,x,66,63);
+      glow.addColorStop(0,'#ffe491');glow.addColorStop(1,'#ffb92800');
+      oval(x,66,63,63,glow);
+    }
+    ctx.globalAlpha=1;
+  }
+  if(!opening) return;
+  if(!state.quiet && slow<42){
+    for(const [x,y,delay,color] of [[74,78,.2,'#fff8b2'],[364,67,.43,'#ffc2a1'],[172,60,1.05,'#fff8b2'],[286,44,1.4,'#fff3c4']]){
+      const t=age-delay;
+      if(t<0||t>1) continue;
+      ctx.globalAlpha=1-t*t;
+      for(let i=0;i<14;i++){
+        const angle=i*Math.PI/7, r=(1-(1-t)**3)*(i%2?42:60);
+        glint(x+r*Math.cos(angle),y+r*Math.sin(angle)+24*t*t,5-3*t,color);
+      }
+    }
+  }
+  ctx.save();
+  ctx.globalAlpha=state.quiet?1:clamp((2.8-age)*3,0,1);
+  ctx.translate(220,294);
+  const scale=state.quiet?1:1-Math.exp(-age*7)*Math.cos(age*13);
+  ctx.scale(scale,scale);
+  rr(-143,-17,286,39,10,'#602717');
+  rr(-143,-20,286,39,10,'#ffcc64');
+  rr(-140,-17,280,33,8,'#963525');
+  text('旗艦店 グランドオープン！',0,1,18,'#fff5ca',900);
+  for(const x of [-123,123]) glint(x,0,8,'#ffdc7b');
+  ctx.restore();
+}
 function shopDecor(store,left,top,width,time) {
   const grade=store.grade, power=powerLevel(), tint=AREAS[store.id].color;
   const trim=power>=4?'#ffcc5a':'#f6ce9c';
@@ -775,8 +1112,8 @@ function floorPlan(store,time) {
   const left=g?76-g*4:97, width=g?288+g*8:246, top=g?83-g*3:85, bottom=g?259:184;
   if(g){
     rr(left+4,top+8,width,bottom-top+3,13,'#5846353c');
-    rr(left,top,width,bottom-top,12,'#846952');
-    rr(left+8,top+9,width-16,bottom-top-17,8,g>2?'#ead1a4':'#e8c394');
+    rr(left,top,width,bottom-top,12,g===4?'#305852':'#846952');
+    rr(left+8,top+9,width-16,bottom-top-17,8,g===4?'#ffebbf':g===3?'#ead1a4':'#e8c394');
     for(let y=top+18;y<bottom-9;y+=14) path('#a273502c',1,[[left+9,y],[left+width-9,y]]);
     for(let i=1;i<=g;i++){
       const wy=top+45+i*18;
@@ -785,14 +1122,9 @@ function floorPlan(store,time) {
     rr(left+8,top+39,width-16,45,5,'#b6ae87');
     rr(left+12,top+43,width-24,36,4,'#d5c5a0');
     rr(left+width/2-22,bottom-14,44,14,2,'#9b5c4b');
-    if(g>=3){
+    if(g===3){
       rr(left+10,top-17,width-20,24,5,'#af8462');
       for(let j=0;j<9;j++) rr(left+23+j*(width-43)/9,top-12,11,10,2,'#f3d699');
-    }
-    if(g===4){
-      rr(left+58,top-35,width-116,20,5,'#805b56');
-      for(let j=0;j<7;j++) rr(left+73+j*(width-116)/7,top-31,13,9,2,'#f8ddb3');
-      rr(204,top-45,32,14,5,'#a95a48');text('★',220,top-38,13,'#ffe4a4');
     }
   } else {
     rr(104,126,235,68,12,'#75463047');
@@ -812,10 +1144,13 @@ function floorPlan(store,time) {
       rr(200+i*8,156,4,3,1,'#fff2cc');
     }
   }
-  awning(left,top,width,tint,g);
-  rr(left+12,top+36,6,bottom-top-38,2,'#815441');
-  rr(left+width-18,top+36,6,bottom-top-38,2,'#815441');
-  shopDecor(store,left,top,width,time);
+  if(g===4) flagshipFacade(store,time);
+  else{
+    awning(left,top,width,tint,g);
+    rr(left+12,top+36,6,bottom-top-38,2,'#815441');
+    rr(left+width-18,top+36,6,bottom-top-38,2,'#815441');
+    shopDecor(store,left,top,width,time);
+  }
   const place=(id,i,x,y,scale)=>fixture(id,x,y,scale*birthScale(store.id+':e'+id+'-'+i,time));
   for(let i=0;i<Math.min(store.equipment[0],12);i++) place(0,i,kitchenX(i),145+Math.floor(i/8)*14,.65);
   for(let i=0;i<Math.min(store.equipment[1],12);i++) place(1,i,145+i%9*19,162+Math.floor(i/9)*9,.56);
@@ -863,7 +1198,7 @@ function floorPlan(store,time) {
   }
   ctx.globalAlpha=1;
 }
-function person(x,y,time,seed,color,worker,job,rank=1,scale=1,moving=false) {
+function person(x,y,time,seed,color,worker,job,rank=1,scale=1,moving=false,level=0) {
   const skin=['#f2c4a0','#dd9d72','#aa714f','#ecc0a1','#be7d58'][seed%5];
   const hair=['#47382e','#714a36','#494643','#a36c4b'][seed%4];
   const veteran=worker&&seed!==3&&powerLevel()>=5;
@@ -879,7 +1214,8 @@ function person(x,y,time,seed,color,worker,job,rank=1,scale=1,moving=false) {
     oval(0,5,6.8,3,'#4e3d2e35');
     oval(0,1+step*.45,5.6,5,color);
     oval(0,-6,5,5,skin);
-    if(cook||worker&&rank>2) rr(-4,-12,8,4,2,'#fff0cd');
+    if(cook||worker&&rank>2||level>=3) rr(-4,-12,8,4,2,level>=5?'#ffe079':'#fff0cd');
+    if(level>=2) rr(-3,-1,6,5,1,level>=5?'#ffcb37':'#fff2d5');
     if(job===1) oval(4,3,4.5,2.25,'#f8e5bd');
     ctx.restore();
     return;
@@ -888,7 +1224,7 @@ function person(x,y,time,seed,color,worker,job,rank=1,scale=1,moving=false) {
   ctx.translate(0,state.quiet?0:Math.sin(seed+time*3)*.45-Math.abs(step)*.36);
   oval(-2.5,5+step,2,2.8,'#51443b');oval(2.5,5-step,2,2.8,'#51443b');
   rr(-5.5,-3,11,9,4,color);
-  if(worker&&rank>1) rr(-3.4,-1.5,6.8,6,2,veteran?'#ffc84d':'#fff2d5');
+  if(worker&&(rank>1||level>=2)) rr(-3.4,-1.5,6.8,6,2,veteran?'#ffc84d':'#fff2d5');
   if(worker) rr(-3.5,-1,7,1.4,.7,veteran?'#e98533':'#ba422d');
   const stir=job===0&&!state.quiet?Math.sin(time*8*energy)*2:0;
   oval(-5.2,step*.6,2.1,2.1,skin);oval(5.1,-step*.6+stir,2.1,2.1,skin);
@@ -896,9 +1232,14 @@ function person(x,y,time,seed,color,worker,job,rank=1,scale=1,moving=false) {
   oval(-2,-9.4,3.5,1.6,hair);
   oval(-1.6,-5.5,.53,.62,'#4a3830');oval(1.6,-5.5,.53,.62,'#4a3830');
   oval(-3,-4.3,1,.54,'#ef886c');oval(3,-4.3,1,.54,'#ef886c');
-  if(cook||worker&&rank>2){
+  if(cook||worker&&rank>2||level>=3){
     rr(-4.5,-13,9,4,1,'#fff0cd');
     oval(-3,-14,3,2.7,'#fff4df');oval(2.9,-14,3.3,2.7,'#fff4df');oval(0,-15.2,3.5,3,'#fffdf0');
+    if(level>=3) rr(-4.5,-11,9,1.6,.6,level>=5?'#ecab26':color);
+  }
+  if(level>=5){
+    rr(-5,0,5.5,3.8,1,'#955920');rr(-4.5,.5,4.5,2.5,.8,'#ffdb54');
+    if(!state.quiet) glint(-4,.3,1.8+Math.sin(time*3+seed),'#fffbe1');
   }
   if(job===1){
     oval(5,2,5,2.9,'#f8e5bd');oval(5,1.6,2.5,1.5,'#b87952');
@@ -938,11 +1279,11 @@ function birthScale(key,time) {
 }
 function drawActors(store,time,dt) {
   const roster=[], active=new Set();
-  function add(id,x,y,seed,color,worker,job,rank,guest=null){
+  function add(id,x,y,seed,color,worker,job,rank,guest=null,level=0){
     const key=store.id+':'+id;
     const pace=worker?(powerLevel()>=5&&id!=='owner'?2:1)+Math.min(rank-1,8)*.09:1;
     const p=pose(key,x,y,dt,pace);active.add(key);
-    roster.push({p,seed,color,worker,job,rank,key,guest});
+    roster.push({p,seed,color,worker,job,rank,key,guest,level});
   }
   const owner=store.tasks.find(t=>t.owner), ownerRole=owner?.role??-1;
   add('owner',...workerSpot(store,ownerRole,0,owner,true,time),3,'#a64d39',true,ownerRole,2);
@@ -954,7 +1295,9 @@ function drawActors(store,time,dt) {
       if(slot>=roleCapacity(store,r)||workers>=TUNING.maxPeople-guestCount) continue;
       const job=store.tasks.find(t=>!t.owner&&t.role===r&&t.slot===slot);
       const [x,y]=workerSpot(store,r,slot,job,false,time);
-      add('r'+r+'-'+slot,x,y,5+r*13+slot,ROLES[r].color,true,job?r:-1,Math.max(store.staff[r].speed,store.staff[r].quality));
+      const team=store.staff[r], member=team.people?.[slot];
+      add('r'+r+'-'+slot,x,y,5+r*13+slot,ROLES[r].color,true,job?r:-1,
+        Math.max(team.speed,team.quality),null,member?workerLevel(member):0);
       workers++;
     }
   }
@@ -980,7 +1323,7 @@ function drawActors(store,time,dt) {
   const actorScale=roster.length<=5?1.46:roster.length<=10?1.24:1;
   for(const a of roster){
     const {p,seed,color,worker,job,rank,key,guest}=a;
-    person(p.x,p.y,time,seed,color,worker,job,rank,actorScale*birthScale(key,time),p.moving);
+    person(p.x,p.y,time,seed,color,worker,job,rank,actorScale*birthScale(key,time),p.moving,a.level);
     if(guest&&['order','eat','bill'].includes(guest.stage)){
       const y=p.y-21*actorScale+(state.quiet?0:Math.sin(time*3+seed)*1.1);
       ctx.save();ctx.translate(p.x,y);ctx.scale(actorScale,actorScale);
@@ -1021,10 +1364,19 @@ function tinyShop(area,store,time) {
       for(let j=0;j<5;j++) rr(x-22+10*j,y-27,6,5,1,'#ffdf85');
     }
     rr(x-w/2,y-11,w,h,5,'#9e785c');rr(x-w/2+4,y-8,w-8,h-3,4,'#e6b980');
-    awning(x-w/2,y-21,w,area.color,store.grade);
-    if(powerLevel()>=9){
-      oval(x,y-13,10,10,'#cb812c');
-      text('★',x,y-13,13,'#ffe89a');
+    if(store.grade===4){
+      rr(x-43,y-23,86,23,5,'#edb347');
+      rr(x-42,y-21,84,18,4,'#20524d');
+      rr(x-13,y-36,26,33,12,'#ffdf85');
+      oval(x,y-23,10,10,'#b5412e');
+      text('★',x,y-23,13,'#fff0b9');
+      for(const side of [-1,1]) for(let i=0;i<3;i++) glint(x+side*(18+9*i),y-12,3,'#ffeb9c');
+    }else{
+      awning(x-w/2,y-21,w,area.color,store.grade);
+      if(powerLevel()>=9){
+        oval(x,y-13,10,10,'#cb812c');
+        text('★',x,y-13,13,'#ffe89a');
+      }
     }
     rr(x-7,y+7,14,11,2,'#684f43');rr(x-23,y+5,9,8,2,'#ffe2a0');rr(x+15,y+5,9,8,2,'#ffe2a0');
     for(let j=0;j<Math.min(5,1+store.queue.length);j++){
@@ -1136,6 +1488,7 @@ function renderMap(now,dt) {
       ctx.globalAlpha=dark*2.2;oval(x,y,30,26,glow);ctx.globalAlpha=1;
     }
   }
+  if(tab!=='city' && selected().grade===4) flagshipLights(selected(),time,dark);
   const power=powerLevel();
   const glitter=state.quiet?3:slow>42?6:6+2*power;
   for(let i=0;i<glitter;i++){
@@ -1144,7 +1497,9 @@ function renderMap(now,dt) {
     ctx.globalAlpha=.18+(1+Math.sin(time*2+i))*.25;
     glint(x,y,2+seed*2+power*.13,power>=4?'#ffe073':'#fff0b5');
   }
-  ctx.globalAlpha=1;drawEffects(dt);ctx.restore();
+  ctx.globalAlpha=1;
+  if(tab!=='city') drawCollection(time);
+  drawEffects(dt);ctx.restore();
   screenFlash=Math.max(0,screenFlash-dt);zoomBurst=Math.max(0,zoomBurst-dt);
   $('map-flash').style.opacity=String(screenFlash*(state.quiet?.14:.55));
 }
@@ -1201,7 +1556,7 @@ function storeRate(store) {
     Math.min(r[0],store.equipment[0]+store.equipment[1])/taskTime(store,0,store.menu,false),
     r[1]/taskTime(store,1,store.menu,false),r[2]/taskTime(store,2,store.menu,false),
     1/arrivalInterval(store),
-    seats(store)/(TUNING.eat+taskTime(store,0,store.menu,false)+3)
+    seats(store)/(TUNING.eat/factor('eat')+taskTime(store,0,store.menu,false)+3)
   );
   return salePrice(store,store.menu)*customers;
 }
@@ -1246,7 +1601,13 @@ function checkAchievements() {
     if(state.medals.includes(i)||!check()) return;
     state.medals.push(i);state.money=Math.min(LIMIT,state.money+medalReward(i));earned.push(name+' +'+format(medalReward(i)));
   });
-  if(earned.length){notify('実績達成 · '+earned.join(' ／ '));celebrate(null,earned.length>1);sound('level');}
+  if(earned.length){
+    const tickets=earned.length*LOTTERY.perMedal;
+    state.collection.tickets+=tickets;
+    notify('まかない券 +'+tickets+' · '+earned.join(' ／ '));
+    celebrate(null,earned.length>1);
+    sound('level');
+  }
   return earned.length;
 }
 function metric(type) {
@@ -1290,6 +1651,7 @@ function migrateJourney() {
   while(currentChapter()?.goals.every(completed)) journey.claimed++;
   if(state.orders || state.lifetime) journey.tutorial=3;
   if(journey.claimed>=7) state.stores[0].manager=true;
+  state.collection=readCollection(null,journey.claimed,state.medals.length);
   delete journey.legacy;
 }
 
@@ -1354,7 +1716,177 @@ function banner(title,line='') {
 function bonusMinutes(){
   return CAMPAIGN.baseMinutes+CAMPAIGN.extraMinutes*powerLevel();
 }
+let selectedRelic=null, retroRelic=null, album='draw', rolling=false, lastPrize=null;
+const missingChoice=()=>CHAPTERS.findIndex((_,i)=>i<powerLevel()&&!state.collection.claimed.includes(i));
+function updateCollectionButton(){
+  const count=state.collection.tickets;
+  put($('ticket-badge'),format(count));
+  const missing=missingChoice()>=0;
+  $('collection-open').classList.toggle('unclaimed',missing);
+  if($('collection').open) put($('ticket-count'),count+' 枚');
+}
+function itemEffect(item,n){
+  return item.stat+' +'+percentFor(item,n)+'%';
+}
+function choiceButtons(box,index,confirm,choose){
+  box.replaceChildren();
+  confirm.disabled=true;
+  for(const item of RELICS.slice(index*3,index*3+3)){
+    const n=state.collection.relics[item.id]||0;
+    const button=document.createElement('button'), title=document.createElement('b');
+    const icon=document.createElement('span'), amount=document.createElement('small');
+    icon.textContent=item.icon;title.textContent=item.name;
+    const effect=document.createElement('em');
+    amount.textContent=item.stat;
+    effect.textContent=(n?'+'+percentFor(item,n)+' → ':'')+'+'+percentFor(item,n+1)+'%';
+    amount.append(effect);
+    button.setAttribute('aria-pressed','false');
+    button.append(icon,title,amount);
+    button.addEventListener('click',()=>{
+      for(const sibling of box.children) sibling.setAttribute('aria-pressed',String(button===sibling));
+      confirm.disabled=false;
+      choose(item);
+    });
+    box.append(button);
+  }
+}
+function prepareChoices(index){
+  selectedRelic=null;
+  choiceButtons($('relic-options'),index,$('take-power'),item=>selectedRelic=item);
+  put($('take-power'),'新しい力とまかない券 '+LOTTERY.perChapter+' 枚を受け取る');
+}
+function renderAlbum(next){
+  album=next;
+  const isDraw=next==='draw', relics=next==='relics';
+  document.querySelectorAll('[data-album]').forEach(button=>{
+    button.setAttribute('aria-pressed',String(button.dataset.album===album));
+    button.classList.toggle('unclaimed',button.dataset.album==='relics' && missingChoice()>=0);
+  });
+  $('album-content').scrollTop=0;
+  $('draw-panel').hidden=!isDraw;
+  $('owned-panel').hidden=isDraw;
+  if(isDraw){renderLottery();return;}
+  const index=missingChoice();
+  $('retro').hidden=!relics||index<0;
+  if(!$('retro').hidden){
+    retroRelic=null;
+    put($('retro-title'),'第'+(index+1)+'章のクリア特典を1つ選ぼう');
+    choiceButtons($('retro-options'),index,$('retro-claim'),item=>retroRelic=item);
+  }
+  const bag=state.collection[next], catalog=relics?RELICS:DECOR;
+  put($('owned-summary'),(relics?'手持ちのレリック':'店の装飾')+'　'+Object.keys(bag).length+' / '+catalog.length+' 種');
+  const list=$('owned-list');
+  list.replaceChildren();
+  if(!Object.keys(bag).length) {
+    const msg=document.createElement('p');
+    msg.textContent=relics?'章クリアや福引で手に入れよう。効果は全店で自動的に発動します。':'福引で当たると、お店の前に飾られます。';
+    list.append(msg);
+  }
+  for(const item of catalog){
+    const n=bag[item.id];
+    if(!n) continue;
+    const row=createRow(list,item.name,item.icon);
+    put(row.detail,relics?itemEffect(item,n):'全店に設置済み'+(n>1?' · きらめき付き':''));
+    const rank=document.createElement('b');
+    rank.textContent='×'+n;
+    row.node.append(rank);
+  }
+}
+$('retro-claim').addEventListener('click',()=>{
+  const index=missingChoice();
+  if(index<0 || !pickRelic(index,retroRelic)) return;
+  save();sound('power');renderUI();renderAlbum('relics');
+  bump($('owned-summary'));
+});
+$('collection-open').addEventListener('click',()=>{
+  renderAlbum(missingChoice()>=0?'relics':'draw');
+  $('collection').showModal();
+});
+for(const button of document.querySelectorAll('[data-album]')){
+  button.addEventListener('click',()=>renderAlbum(button.dataset.album));
+}
+function clearLottery(){
+  lastPrize=null;
+  rolling=false;
+  $('lottery-stage').classList.remove('revealing');
+}
+function renderLottery(){
+  const c=state.collection;
+  put($('ticket-count'),c.tickets+' 枚');
+  const prize=lastPrize;
+  $('lottery-stage').classList.toggle('opened',!!prize);
+  $('lottery-stage').classList.toggle('rare',!!prize?.rare);
+  put($('prize-icon'),prize?.icon||'');
+  put($('prize-tag'),prize?(prize.rare?'大当たり！':'当たり！')+' · '+prize.kind:'ひるまち商店街');
+  put($('prize-name'),prize?.title||'ひるまちの福だま');
+  put($('prize-detail'),prize?.note||'従業員・レリック・装飾のどれかが登場');
+  const available=c.tickets>0;
+  $('roll').disabled=rolling||!available;
+  put($('roll'),rolling?'開封中…':available?'まかない券 1 枚で引く':'章や実績を達成して券を集めよう');
+  put($('pity-label'),'大当たり確定まであと '+(LOTTERY.guarantee-c.pity)+' 回　·　通算 '+c.draws+' 回');
+  const track=$('pity-track');
+  if(!track.childElementCount) for(let i=0;i<LOTTERY.guarantee;i++) track.append(document.createElement('i'));
+  Array.from(track.children).forEach((el,i)=>el.classList.toggle('filled',i<c.pity));
+  put($('draw-rules'),'章クリアで'+LOTTERY.perChapter+'枚、実績で'+LOTTERY.perMedal+'枚。大当たりは毎回'+Math.round(LOTTERY.rareChance*100)+'%、'+LOTTERY.guarantee+'回以内に必ず登場。特別な従業員かアイテム2個を獲得。従業員は'+AREAS[selected().id].name+'に配属されます。');
+}
+const drawOne=list=>list[Math.floor(Math.random()*list.length)];
+function drawPrize(){
+  const c=state.collection;
+  const rare=c.pity+1>=LOTTERY.guarantee || Math.random()<LOTTERY.rareChance;
+  const category=drawOne(LOTTERY.categories);
+  const amount=rare?2:1;
+  let prize;
+  if(category==='worker'){
+    const i=Math.floor(Math.random()*ROLES.length);
+    prize={kind:'従業員',icon:ROLES[i].icon,title:ROLES[i].name,note:awardWorker(selected(),i,rare)};
+  }else{
+    const relic=category==='relic';
+    const item=drawOne(relic?RELICS:DECOR);
+    const bag=relic?c.relics:c.decorations;
+    const n=bag[item.id]=(bag[item.id]||0)+amount;
+    prize={kind:relic?'レリック':'装飾',icon:item.icon,title:item.name+' ×'+amount,
+      note:relic?itemEffect(item,n):'全店に飾りました'+(n>1?' · きらめき付き':'')};
+  }
+  c.tickets--;c.draws++;c.pity=rare?0:c.pity+1;
+  return {...prize,rare};
+}
+$('roll').addEventListener('click',()=>{
+  if(rolling || !$('collection').open || !state.collection.tickets) return;
+  rolling=true;
+  const prize=lastPrize=drawPrize();
+  // Save the cost, pity counter and reward together, before starting the reveal.
+  checkAchievements();save();renderUI();renderLottery();
+  const stage=$('lottery-stage');
+  stage.classList.remove('revealing');
+  void stage.offsetWidth;
+  stage.classList.add('revealing');
+  sound('roll');
+  setTimeout(()=>{
+    if(lastPrize===prize && $('collection').open && album==='draw') sound(prize.rare?'jackpot':'reveal');
+  },state.quiet?20:570);
+  setTimeout(()=>{
+    if(lastPrize!==prize) return;
+    rolling=false;stage.classList.remove('revealing');renderLottery();
+  },state.quiet?250:LOTTERY.drawMs);
+});
+
+// Only the sale that crosses a checkpoint can pay it. Total meals never reset.
+function checkSalesReward(){
+  const goal=activeGoal();
+  if(!goal || goal[2]!=='orders') return;
+  const start=CHAPTERS[powerLevel()-1]?.goals.find(g=>g[2]==='orders')?.[3] || 0;
+  const range=goal[3]-start, sold=state.orders-start;
+  if(sold<=0 || sold>=range) return;
+  if(Math.floor(sold*PACE.checkpoints/range)===Math.floor((sold-1)*PACE.checkpoints/range)) return;
+  const coins=Math.round(Math.max(CAMPAIGN.minRate,currentRate||projectedRate())*PACE.checkpointSeconds*factor('bonus'));
+  state.money=Math.min(LIMIT,state.money+coins);
+  if(!document.querySelector('dialog[open]')){
+    banner('通算'+exactCount(state.orders)+'食！　+'+format(coins)+' コイン','あと'+exactCount(goal[3]-state.orders)+'食で目標達成');
+    shower();sound('goal');
+  }
+}
 function completeGoals() {
+  if(performance.now()<flagshipUntil) return;
   const chapter=currentChapter();
   if(!chapter || state.pending.money || document.hidden || simSilent || document.querySelector('dialog[open]')) return;
   const won=[];
@@ -1365,13 +1897,14 @@ function completeGoals() {
   const minutes=bonusMinutes();
   if(won.length){
     const basis=Math.max(CAMPAIGN.minRate,currentRate||projectedRate());
-    const payment=won.length*Math.round(basis*60*minutes);
+    const payment=won.length*Math.round(basis*60*minutes*factor('bonus'));
     state.money=Math.min(LIMIT,state.money+payment);
     if(!goal) state.journey.lastBonus=payment;
     save();
     sound('goal');
     if(goal){
-      banner('目標達成！　+'+format(payment)+' コイン',won.length>1?won.length+'件 · 売上 '+minutes+'分ぶんずつ':'売上 '+minutes+'分ぶん');
+      const rewardTime=Math.round(minutes*factor('bonus')*100)/100;
+      banner('目標達成！　+'+format(payment)+' コイン',won.length>1?won.length+'件 · 売上 '+rewardTime+'分ぶんずつ':'売上 '+rewardTime+'分ぶん');
       shower();
     }
   }
@@ -1382,6 +1915,7 @@ function completeGoals() {
     put($('reward-info'),chapter.detail);
     const bonus=state.journey.lastBonus;
     put($('win-bonus'),bonus?'目標達成！　+'+format(bonus)+' コイン獲得':'小目標の報酬は受取済みです');
+    prepareChoices(powerLevel());
     const modal=$('chapter-win');
     modal.showModal();
     if(!state.quiet) modal.animate([{scale:'.75',opacity:0},{scale:'1.04',opacity:1},{scale:'1'}],{duration:480});
@@ -1396,7 +1930,7 @@ function projectedRate(){
     const cycle=[0,1,2].reduce((seconds,role)=>seconds+taskTime(store,role,store.menu,!roleCapacity(store,role)),0);
     const supply=roleCapacity(store,3)?0:TUNING.delivery*active.units/capacity(store);
     const manual=store.stock[active.ingredient]>=active.units||roleCapacity(store,3);
-    return sum+(manual?salePrice(store,store.menu)/Math.max(arrivalInterval(store),cycle+supply+(TUNING.eat+1.15)/seats(store)):0);
+    return sum+(manual?salePrice(store,store.menu)/Math.max(arrivalInterval(store),cycle+supply+(TUNING.eat/factor('eat')+1.15)/seats(store)):0);
   },0);
 }
 function comparePower(before,after,unit,title) {
@@ -1431,6 +1965,8 @@ function claimPower() {
   const before=projectedRate();
   const cookTime=taskTime(selected(),0,selected().menu,false);
   const traffic=60/arrivalInterval(selected());
+  if(!pickRelic(powerLevel(),selectedRelic)) return;
+  state.collection.tickets+=LOTTERY.perChapter;
   state.journey.claimed++;
   delete state.journey.lastBonus;
   const level=powerLevel();
@@ -1439,7 +1975,7 @@ function claimPower() {
     store.arrival=Math.min(store.arrival,arrivalInterval(store));
     for(const job of store.tasks){
       const dish=store.queue.find(t=>t.id===job.id)?.dish??store.menu;
-      const duration=taskTime(store,job.role,dish,job.owner);
+      const duration=taskTime(store,job.role,dish,job.owner,job.slot);
       job.rem*=duration/job.duration;
       job.duration=duration;
     }
@@ -1556,7 +2092,7 @@ function salesTip(store) {
   if(store.id!==0) return;
   for(const [meals,kind,i,count=1] of SALES_TIPS){
     if(meals>state.orders) break;
-    if((meals>=3000)!==(state.rounds>0)) continue;
+    if((kind==='grade')!==(state.rounds>0)) continue;
     if(kind==='hire' && !store.staff[i].n && allowedStaff(store,i) && state.money>=ROLES[i].cost){
       return instruction('staff',staffUI[i].hire,'従業員 → '+ROLES[i].name+'で評判UP');
     }
@@ -1689,12 +2225,13 @@ function renderGoal(){
   });
   put($('goal-stamp'),chapter?.icon||'🏆');
   put($('chapter-label'),chapter?'いまの目標　·　第'+(journey.claimed+1)+'章 '+chapter.title:'全'+CHAPTERS.length+'章クリア');
-  put($('goal-name'),goal?goal[1]:chapter?'章の報酬を受け取ろう':'全国チェーン達成！');
+  const opening=goal?.[0]==='flagship' && progress===target && performance.now()<flagshipUntil;
+  put($('goal-name'),opening?'旗艦店オープン！':goal?goal[1]:chapter?'章の報酬を受け取ろう':'全国チェーン達成！');
   put($('goal-count'),goal?exactCount(progress)+' / '+exactCount(target):'達成');
   $('goal-progress').value=progress/target;
   put($('power-rate'),format(projectedRate())+'/秒');
-  guide=goal?recommend(goal):null;
-  const hint=guide?.hint||(chapter?'新しい力が待っています':'暖簾分けでさらに強くなろう');
+  guide=goal&&!opening?recommend(goal):null;
+  const hint=opening?'第6章クリア！ 新しい力が届きます':guide?.hint||(chapter?'新しい力が待っています':'暖簾分けでさらに強くなろう');
   put($('goal-hint'),hint);
   const mark=guide && (tab===guide.page?guide.button:document.querySelector('[data-tab="'+guide.page+'"]'));
   if(highlighted!==mark){
@@ -1717,12 +2254,43 @@ function mutate(cost,change,origin,large=false,message) {
 function allowedStaff(store,i) {
   return state.total>=ROLES[i].unlock && (i===0||store.staff[0].n>0||store.manager||state.stores[0].staff[0].n>0);
 }
+function awardWorker(store,role,rare=false){
+  const team=store.staff[role];
+  if(team.people?.length!==team.n) Object.assign(team,readTeam(team,role));
+  const people=team.people, levels=CAREER.thresholds;
+  let slot=people.length, action='';
+  if(slot<TUNING.maxStaff){
+    people.push(workerProfile(role,slot,{rare,xp:rare?levels[CAREER.rareStart-1]:0}));
+    team.n=people.length;
+  }else{
+    // A full team trains its least experienced member without displacing anyone.
+    slot=people.reduce((index,p,i)=>p.xp<people[index].xp?i:index,0);
+    const pupil=people[slot];
+    if(pupil.xp<levels.at(-1)){
+      pupil.xp=levels[Math.min(levels.length-1,workerLevel(pupil)+(rare?2:0))];
+      if(rare) pupil.rare=true;
+      action='研修 · ';
+    }else{
+      slot=people.findIndex(p=>!p.rare);
+      if(slot<0){
+        const payment=Math.round(Math.max(ROLES[role].cost,projectedRate()*120)*(rare?2:1));
+        state.money=Math.min(LIMIT,state.money+payment);
+        return '全員が名人 · +'+format(payment)+'コイン';
+      }
+      people[slot].rare=true;
+      action='昇格 · ';
+    }
+  }
+  births.set(store.id+':r'+role+'-'+slot,performance.now());
+  const p=people[slot];
+  return action+workerName(store,role,slot)+' Lv.'+workerLevel(p)+' · '+CAREER.skills[p.skill];
+}
 function hire(i) {
   const store=selected(), staff=store.staff[i];
   if(!allowedStaff(store,i)||staff.n>=TUNING.maxStaff) return;
   const at=staff.n;
   mutate(priceUp(ROLES[i].cost*(1+store.id*.36),at),()=>{
-    staff.n++;births.set(store.id+':r'+i+'-'+at,performance.now());
+    awardWorker(store,i);
   },workerSpot(store,i,at,null,false,0));
 }
 function train(i,kind) {
@@ -1740,7 +2308,19 @@ function equip(i) {
 function improve() {
   const store=selected(), next=GRADES[store.grade+1];
   if(!next||store.sales<next[2]) return;
-  mutate(Math.ceil(next[1]*(1+store.id*.24)),()=>{store.grade++;},null,true,'改装完了 · '+next[0]);
+  const fee=Math.ceil(next[1]*(1+store.id*.24));
+  if(fee>state.money) return;
+  if(store.grade===3) flagshipUntil=state.quiet?0:performance.now()+TUNING.flagshipMs;
+  mutate(fee,()=>{
+    store.grade++;
+    if(store.grade===4){
+      resetMap();
+      window.scrollTo(0,0);
+      flagshipOpenings.set(store,performance.now()/1000);
+      sound('flagship');
+      shower(true);
+    }
+  },null,true,'改装完了 · '+next[0]);
 }
 function buyDish(i) {
   if(state.menu[i]||state.total<FOOD[i].unlock) return;
@@ -1821,9 +2401,58 @@ function buttonState(button,label,ready,accessible=label) {
   put(button,label);button.setAttribute('aria-disabled',String(!ready));
   button.classList.toggle('ready',ready);button.setAttribute('aria-label',accessible);
 }
+const teamGuide=document.createElement('details');
+teamGuide.className='team-guide';
+const teamTitle=document.createElement('summary');
+const teamHelp=document.createElement('p');
+teamHelp.textContent='働くと経験値がたまります。Lv.2でエプロン、Lv.3で帽子、Lv.5で金の名札。各職種の偶数人目は「段取り上手」で、経験値が'+CAREER.coordinatorXP+'倍になります。';
+teamGuide.append(teamTitle,teamHelp);
+const pairRows=CAREER.pairs.map(pair=>{
+  const line=document.createElement('div');
+  line.append(pair.map(i=>CAREER.skills[i]).join(' × '));
+  const status=document.createElement('b');
+  line.append(status);teamGuide.append(line);
+  return {line,status};
+});
+$('staff-list').append(teamGuide);
+function renderTeamGuide(store) {
+  put(teamTitle,'特技のシナジー　·　料理の単価 +'+synergyBonus(store)+'%');
+  pairRows.forEach(({line,status},index)=>{
+    const active=hasPair(store,CAREER.pairs[index]);
+    line.classList.toggle('linked',active);
+    put(status,active?'発動 +'+CAREER.synergyPrice+'%':'未発動');
+  });
+}
+function renderWorkers(store,role,roster) {
+  const team=store.staff[role];
+  roster.hidden=!team.n;
+  if(team.people?.length!==team.n) Object.assign(team,readTeam(team,role));
+  while(roster.children.length>team.n) roster.lastElementChild.remove();
+  team.people.forEach((person,slot)=>{
+    let line=roster.children[slot];
+    if(!line){
+      line=document.createElement('div');
+      line.innerHTML='<span class="portrait"></span><b></b><span></span><progress></progress><small></small>';
+      roster.append(line);
+    }
+    const [face,name,skill,bar,xp]=line.children;
+    const level=workerLevel(person), next=CAREER.thresholds[level], base=CAREER.thresholds[level-1];
+    const title=workerName(store,role,slot);
+    line.classList.toggle('rare',person.rare);
+    put(face,FACES[(slot+role*2)%FACES.length]);
+    put(name,(person.rare?'★ ':'')+title+' Lv.'+level);
+    put(skill,CAREER.skills[person.skill]+' · 速度 +'+workerSpeed(person)+'%');
+    bar.max=next?next-base:1;
+    bar.value=next?person.xp-base:1;
+    bar.setAttribute('aria-label',title+'の経験値');
+    put(xp,next?'経験値 '+Math.floor(person.xp-base)+' / '+(next-base):'最高レベル');
+  });
+}
 const staffUI=ROLES.map((r,i)=>{
   const row=createRow($('staff-list'),r.name,r.icon,'staff-card'), group=buttons(row.node);
-  return {...row,hire:action(group,()=>hire(i),true),speed:action(group,()=>train(i,'speed'),true),quality:action(group,()=>train(i,'quality'),true)};
+  const roster=document.createElement('div');
+  roster.className='team-roster';row.node.append(roster);
+  return {...row,roster,hire:action(group,()=>hire(i),true),speed:action(group,()=>train(i,'speed'),true),quality:action(group,()=>train(i,'quality'),true)};
 });
 const gradeUI=createRow($('equipment-list'),'店舗改装','🏠');
 gradeUI.buy=action(gradeUI.node,improve);
@@ -1845,7 +2474,7 @@ const branchUI=AREAS.map((area,i)=>{
 const prestigeUI=createRow($('prestige'),'暖簾分け','⭐','food-card');
 const prestigeButton=action(buttons(prestigeUI.node),()=>{
   const reward=starReward();if(!reward) return;
-  $('prestige-summary').textContent='星を '+format(reward)+' 個受け取ります。店舗・雇用・今周回の売上は初期状態に戻り、達成した目標・章の力・全国展開・累計記録・実績・星は引き継ぎます。星ごとに初期資金、基本価格、回転速度が育ちます。';
+  $('prestige-summary').textContent='星を '+format(reward)+' 個受け取ります。店舗・雇用・今周回の売上は初期状態に戻り、福引で加入した従業員も対象です。レリック・装飾・まかない券・目標・章の力・全国展開・累計記録・実績・星は引き継ぎます。星ごとに初期資金、基本価格、回転速度が育ちます。';
   $('prestige-dialog').showModal();
 });
 const supplyUI=createRow($('shop-lines'),'食材の搬入','🚚');
@@ -1861,11 +2490,12 @@ const recordUI=medals.map(([name,desc],i)=>{
   return {...row,status};
 });
 function renderUI() {
+  updateCollectionButton();
   const store=selected(), menu=FOOD[store.menu], cash=state.money;
   const owner=store.tasks.find(t=>t.owner);
   incomeWindow();
   put($('map-name'),tab==='city'?'ひるまち全域':AREAS[store.id].name);
-  const night=Math.sin(((state.elapsed/TUNING.daySeconds)%1-.41)*2*Math.PI)>.38;
+  const night=isNight();
   put($('clock'),night?'☾ 夜':'☀ 昼');
   put($('map-caption'),tab==='city'?state.stores.length+' 店舗が営業中':GRADES[store.grade][0]+' · '+AREAS[store.id].type);
   put($('map-detail'),tab==='city'?'⭐ '+format(state.stars):menu.icon+' '+menu.name);
@@ -1887,10 +2517,11 @@ function renderUI() {
     put(shopsUI.name,store.manager?'店長が自動運営中':'営業の様子');
   }
   if(tab==='staff'){
+    renderTeamGuide(store);
     staffUI.forEach((row,i)=>{
       const member=store.staff[i], cost=priceUp(ROLES[i].cost*(1+store.id*.36),member.n);
-      const names=Array.from({length:member.n},(_,j)=>FACES[(j+i*2)%FACES.length]+NAMES[(i*3+j+store.id)%NAMES.length]).join('、');
-      put(row.detail,member.n?member.n+' 人 · 速度 Lv.'+member.speed+' · 品質 Lv.'+member.quality+' · '+names:ROLES[i].task);
+      put(row.detail,member.n?member.n+' 人 · 速度 Lv.'+member.speed+' · 品質 Lv.'+member.quality:ROLES[i].task);
+      renderWorkers(store,i,row.roster);
       const unlocked=allowedStaff(store,i);
       buttonState(row.hire,member.n>=TUNING.maxStaff?'定員':unlocked?'雇用 '+format(cost):'累計 '+format(ROLES[i].unlock),unlocked&&cash>=cost&&member.n<TUNING.maxStaff,ROLES[i].name+'を雇用 '+format(cost));
       for(const [kind,label] of [['speed','速度'],['quality','品質']]){
@@ -2006,7 +2637,7 @@ $('import').addEventListener('change',async e=>{
   try {
     if(file.size>300000) throw Error('size');
     const imported=normalize(JSON.parse(await file.text()));
-    stop();state=imported;wall=state.stamp;displayed=state.money;accumulator=0;
+    stop();clearLottery();state=imported;wall=state.stamp;displayed=state.money;accumulator=0;
     syncVolume(); migrateJourney(); clearGuide(); visual.clear();births.clear();coins=[];particles=[];
     $('settings').close();resume();showTab('shop');notify('保存を読み込みました');
   }catch{put($('save-status'),'この保存ファイルは読み込めませんでした。');}
@@ -2016,8 +2647,8 @@ $('prestige-confirm').addEventListener('click',()=>{
   const reward=starReward();if(!reward) return;
   const old=state;
   state=fresh(Math.min(1e9,old.stars+reward));
-  for(const key of ['rounds','lifetime','orders','medals','peak','mute','quiet','volume','journey']) state[key]=old[key];
-  state.rounds++;if(powerLevel()>=7) state.stores[0].manager=true;
+  for(const key of ['rounds','lifetime','orders','medals','peak','mute','quiet','volume','journey','collection']) state[key]=old[key];
+  clearLottery();state.rounds++;if(powerLevel()>=7) state.stores[0].manager=true;
   displayed=state.money;clearGuide();visual.clear();births.clear();coins=[];particles=[];
   $('prestige-dialog').close();showTab('shop');
   checkAchievements();save();celebrate(null,true);sound('level');notify('新しい開店 · 星 +'+format(reward));
