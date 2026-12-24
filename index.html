@@ -10,7 +10,7 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon.svg">
 <script>
-  const APP_VERSION = '0.7.0';
+  const APP_VERSION = '0.8.0';
   const sheet = document.createElement('link');
   sheet.rel = 'stylesheet';
   sheet.href = './style.css?v=' + APP_VERSION;
@@ -75,6 +75,7 @@
       <span class="mission"><span id="chapter-label"></span><strong id="goal-name"></strong><span id="goal-hint"></span><span id="next-treat"></span></span>
       <span class="fraction"><b id="goal-count"></b><progress id="goal-progress" max="1" aria-label="いまの目標の進捗"></progress></span>
     </button>
+    <button id="goal-later" type="button">あとで</button>
   </section>
   <section class="ledger" aria-label="売上">
     <div class="wallet"><span class="coin-mark" data-icon="coin"></span><div><span class="micro">所持コイン</span><strong id="money">0</strong></div></div>
@@ -89,6 +90,9 @@
     <div id="map-flash"></div>
     <div id="power-boost" role="status" hidden><small></small><strong></strong></div>
   </section>
+  <div id="feature-curtain" aria-hidden="true"><span>のれんが一枚、増えたで</span></div>
+  <aside id="small-event" hidden aria-live="polite"><b></b><span></span><button type="button">のぞく</button></aside>
+  <aside id="actor-popover" hidden aria-live="polite"><b></b><span></span></aside>
   <section class="panel" id="shop"><div class="section-head"><h2>おしごと</h2><span id="stock-summary"></span></div>
     <div class="manual"><button id="cook" class="control primary"><span data-icon="flame"></span><span><b id="cook-label">調理する</b><small id="cook-detail">おにぎり</small></span></button><button id="serve" class="control secondary"><span data-icon="tray"></span><span><b id="serve-label">料理を運ぶ</b><small id="serve-detail">できあがりを待つ</small></span></button></div>
     <button id="regular" aria-label="ひるまちの仲間とおしゃべり"></button><div id="shop-lines"></div>

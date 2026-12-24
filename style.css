@@ -490,6 +490,63 @@ body:not(.quiet,.light) #chapter-win[open] #win-bonus{animation:brush .86s both}
 #goal-banner small{color:var(--card)}
 #chapter-win #take-power{position:sticky;bottom:0;z-index:1}
 
+/* 画面を店の中へ。マップを主役にし、管理画面は下から出る帳場の引き出しにする。 */
+@media(max-width:619px){
+  body:not(.at-title){overflow:hidden;background:var(--paper)}
+  body:not(.at-title) .app{width:100%;height:100dvh;min-height:100dvh;padding:0;overflow:hidden}
+  body:not(.at-title) .masthead{position:fixed;z-index:5;top:max(4px,env(safe-area-inset-top));left:8px;right:8px;margin:0;padding:3px 5px;background:#ffefcdb8;border-color:#8c5a3e;border-radius:5px;pointer-events:none}
+  body:not(.at-title) .masthead #brand,body:not(.at-title) .masthead #collection-open{display:none}
+  body:not(.at-title) .masthead #settings-open{margin-left:auto;pointer-events:auto;min-width:44px;min-height:44px;background:#fffae9b8}
+  body:not(.at-title) .masthead #version{top:0;right:2px;transform:translateY(-1px)}
+  body:not(.at-title) #journey{position:fixed;z-index:5;top:max(51px,calc(env(safe-area-inset-top) + 47px));left:8px;right:8px;margin:0;max-width:520px;background:#fffae9dd}
+  body:not(.at-title) #journey #goals-open{display:none}
+  body:not(.at-title) #goal-action{border:1px solid #e7d6ae;border-radius:5px;min-height:42px;padding:5px 8px}
+  body:not(.at-title) #goal-stamp{width:30px;font-size:17px}
+  body:not(.at-title) #goal-name{font-size:12px;line-height:1.15}
+  body:not(.at-title) #goal-hint,body:not(.at-title) #next-treat{display:none}
+  body:not(.at-title) #goal-later{display:block;position:absolute;right:4px;top:3px;min-height:32px;padding:3px 8px;font-size:10px;background:transparent;color:var(--muted)}
+  body:not(.at-title) .ledger{position:fixed;z-index:5;top:calc(max(51px,calc(env(safe-area-inset-top) + 47px)) + 43px);left:8px;right:8px;margin:0;min-height:38px;padding:3px 9px;border-radius:5px;background:#fffae9c9;pointer-events:none}
+  body:not(.at-title) .ledger .wallet strong{font-size:20px}
+  body:not(.at-title) .ledger .coin-mark{width:28px;height:28px}
+  body:not(.at-title) .map-card{position:fixed;z-index:1;inset:0;width:100%;height:100dvh;max-height:none;margin:0;border-radius:0;aspect-ratio:auto}
+  body:not(.at-title) .map-card canvas{width:100%;height:100%}
+  body:not(.at-title) .map-caption{bottom:calc(57px + env(safe-area-inset-bottom));padding:7px 52px 7px 9px;background:#332b24ad}
+  body:not(.at-title) #map-reset{bottom:calc(61px + env(safe-area-inset-bottom));}
+  body:not(.at-title) .panel{position:fixed;z-index:8;left:0;right:0;bottom:0;height:min(72dvh,620px);max-height:calc(100dvh - 56px);overflow:auto;padding:15px 14px calc(78px + env(safe-area-inset-bottom));margin:0;background:#fffae9f2;border:1px solid #806046;box-shadow:0 -8px 25px #35231945;border-radius:20px 20px 0 0;overscroll-behavior:contain;animation:sheet-in .2s ease-out}
+  body:not(.at-title) #shop{height:auto;max-height:none;overflow:visible;padding:0;left:10px;right:10px;bottom:calc(62px + env(safe-area-inset-bottom));background:none;border:0;box-shadow:none;pointer-events:none;animation:none}
+  body:not(.at-title) #shop>*{pointer-events:auto}
+  body:not(.at-title) #shop .section-head,body:not(.at-title) #shop #shop-lines,body:not(.at-title) #shop #regular{display:none}
+  body:not(.at-title) .manual{margin:0;gap:8px}
+  body:not(.at-title) .manual .control{min-height:56px;border:2px solid #6e4532;box-shadow:0 4px #5f3d2e}
+  body:not(.at-title) .manual .secondary{display:none}
+  body:not(.at-title) .tabs{z-index:10;bottom:0;min-height:62px;padding-bottom:max(5px,env(safe-area-inset-bottom));background:#fffae9e8}
+  body:not(.at-title) .tabs button{min-height:53px}
+  body:not(.at-title) .panel:not(#shop)[hidden]{display:none!important}
+  body:not(.at-title) .panel:not(#shop){animation:sheet-in .2s ease-out}
+  @keyframes sheet-in{from{translate:0 24px;opacity:.25}to{translate:0;opacity:1}}
+}
+.early-game .masthead #brand,.early-game .masthead #collection-open,.early-game #journey,.early-game .income,.early-game .power,.early-game #map-label,.early-game .map-label,.early-game .map-caption{display:none!important}
+.early-game .tabs{display:none!important}
+.early-game .masthead{background:transparent;border:0;box-shadow:none;pointer-events:none}
+.early-game .masthead #settings-open{display:grid;pointer-events:auto;margin-left:auto}
+.early-game .ledger{position:fixed;z-index:5;top:max(58px,calc(env(safe-area-inset-top) + 55px));left:12px;right:12px;background:#fffae9d8;border:0;justify-content:flex-start;width:max-content;min-width:145px}
+.early-game .map-card{z-index:1}
+.early-game #shop{z-index:6}
+.early-game #shop .manual{display:block;position:fixed;left:14px;right:14px;bottom:calc(30px + env(safe-area-inset-bottom))}
+.early-game #cook{width:100%;min-height:62px;font-size:17px}
+#feature-curtain{position:fixed;z-index:20;top:50%;left:50%;translate:-50% -50%;padding:14px 22px;background:var(--ai);color:#fff6d4;border:3px solid var(--sun);border-radius:3px 9px 4px 7px;box-shadow:4px 5px #482e2766;opacity:0;pointer-events:none;scale:.8}
+#feature-curtain.show{animation:curtain-pop 1.35s ease-out both}
+@keyframes curtain-pop{0%{opacity:0;scale:.8;rotate:-3deg}20%,75%{opacity:1;scale:1;rotate:1deg}100%{opacity:0;scale:1.05}}
+#small-event{position:fixed;z-index:7;left:12px;right:12px;bottom:calc(130px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:10px 12px;background:#fff3caeF;border:2px solid var(--kaki);box-shadow:3px 4px #482e2738;border-radius:4px 9px 3px 7px;animation:notice-in .24s ease-out}
+#small-event b{font-size:12px;color:var(--ai)}
+#small-event span{font-size:11px;color:var(--ink)}
+#small-event button{grid-column:2;grid-row:1 / span 2;min-height:48px;padding:5px 10px;background:var(--ai);color:#fff8dc;border-radius:3px;font-size:11px}
+@keyframes notice-in{from{opacity:0;translate:0 12px}to{opacity:1;translate:0}}
+#actor-popover{position:fixed;z-index:9;left:50%;bottom:calc(135px + env(safe-area-inset-bottom));translate:-50% 0;min-width:180px;max-width:calc(100% - 32px);padding:9px 13px;background:#fff7dc;border:2px solid var(--kaki);box-shadow:3px 4px #482e2738;border-radius:6px 10px 5px 8px;animation:notice-in .2s ease-out}
+#actor-popover b,#actor-popover span{display:block}
+#actor-popover b{color:var(--ai);font-size:13px}
+#actor-popover span{color:var(--ink);font-size:11px;margin-top:2px}
+
 /* おひさんの席 */
 :root{--sun:#ffe7aa;--ai:#184b57;--card:#fffae9;--ink:#482e27;--leaf:#658451;--shu:#bf4834;--kusa:#425e36;--paper:#f6eac9;--accent:#9a3424}
 .brand{width:min(50vw,220px);gap:1px;color:var(--ai)}

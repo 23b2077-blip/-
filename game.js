@@ -230,6 +230,13 @@ const AREAS = [
 ];
 const NAMES = ['こはる','はると','あおい','ゆい','そうた','ひなた','つむぎ','れん','みお','なぎ','りつ','すず','りん','ゆず'];
 const KEY='hirumachi-kitchen-v1', LIMIT=1e100;
+const FEATURE_UNLOCK={staff:1,equipment:1,menu:2,city:3,collection:5,records:6,rivals:6,regulars:6,prestige:6};
+const FEATURE_LABEL={staff:'ほな、人を雇ってみよか',equipment:'置き場所を増やしてみよか',menu:'新しい品書き、考えてみよか',city:'隣町にも届けてみよか',collection:'商店街の福引、回してみよか',records:'帳場の記録も見ていこか'};
+function featureLevel(){return Math.min(CHAPTERS.length,Math.max(state?.journey?.claimed||0,(state?.journey?.done?.length||0)>0?1:0));}
+function featureOpen(id){
+  if(id==='menu' && typeof activeGoal==='function' && activeGoal()?.[2]==='dishes')return true;
+  return featureLevel()>=(FEATURE_UNLOCK[id]||99);
+}
 const $=id=>document.getElementById(id);
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const num=(n,hi=LIMIT)=>typeof n==='number'&&Number.isFinite(n)?clamp(n,0,hi):0;
@@ -388,7 +395,7 @@ function newStore(id) {
     queue:[],tasks:[],arrival:.7,delivery:0,serial:0};
 }
 function fresh(stars=0) {
-  return {v:1,paws:0,streetVolume:CAMPAIGN.defaultVolume,book:[],ambience:false,haptic:true,light:false,collection:newCollection(),volume:CAMPAIGN.defaultVolume,journey:{claimed:0,done:[],regions:0,tutorial:0,ending:false},money:stars*TUNING.starCapital,total:0,lifetime:0,orders:0,stars,rounds:0,menu:FOOD.map((_,i)=>i===0),
+  return {v:1,paws:0,streetVolume:CAMPAIGN.defaultVolume,book:[],ambience:false,haptic:true,light:false,collection:newCollection(),volume:CAMPAIGN.defaultVolume,journey:{claimed:0,done:[],regions:0,tutorial:0,ending:false,featureSeen:0,deferUntil:0,eventAt:0},money:stars*TUNING.starCapital,total:0,lifetime:0,orders:0,stars,rounds:0,menu:FOOD.map((_,i)=>i===0),
     mastery:FOOD.map(()=>0),medals:[],stores:[newStore(0)],elapsed:0,stamp:Date.now(),pending:{money:0,time:0,orders:0,dish:0},
     recent:[],peak:0,mute:false,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches,selected:0};
 }
@@ -444,6 +451,9 @@ function normalize(raw) {
     journey.regions=whole(raw.journey.regions,REGIONS.length);
     journey.tutorial=whole(raw.journey.tutorial,3);
     journey.ending=raw.journey.ending===true;
+    journey.featureSeen=whole(raw.journey.featureSeen,CHAPTERS.length);
+    journey.deferUntil=num(raw.journey.deferUntil,0);
+    journey.eventAt=num(raw.journey.eventAt,0);
     if(raw.journey.lastBonus) journey.lastBonus=num(raw.journey.lastBonus);
     if(journey.claimed>=7) out.stores[0].manager=true;
     const ids=new Set(Array.isArray(raw.journey.done)?raw.journey.done:[]);
@@ -451,6 +461,7 @@ function normalize(raw) {
       for(const [id] of chapter.goals) ids.add(id);
     }
     journey.done=allGoals.map(g=>g[0]).filter(id=>ids.has(id));
+    if(raw.journey.featureSeen===undefined) journey.featureSeen=Math.max(journey.claimed,journey.done.length?1:0);
   }else{
     journey.legacy=true;
   }
@@ -733,6 +744,7 @@ function finishTask(store,task) {
   if(task.role===0){
     t.stage='ready';if(!simSilent)finishedAt.set(t,performance.now());t.price=salePrice(store,t.dish);
     if(!simSilent && store===selected()) sound('done');
+    if(task.owner&&featureLevel()<=1) startTask(store,1,0,true);
   }
   if(task.role===1){
     t.stage='eat';t.time=TUNING.eat/(factor('eat')*(1+store.grade*.085));
@@ -740,6 +752,7 @@ function finishTask(store,task) {
       const [x,y]=seatPosition(store,t.seat);
       floatCoin(x,y,t.price);sound('serve');dishSound(t.dish,true);
     }
+    if(task.owner&&featureLevel()<=1) startTask(store,2,0,true);
   }
   if(task.role===2) payGuest(store,t);
   if(task.owner&&!simSilent) save();
@@ -779,7 +792,10 @@ function stepStore(store,dt) {
     t.time-=dt;
     if(t.time>0) continue;
     if(t.stage==='leave') store.queue.splice(i,1);
-    else t.stage=t.stage==='enter'?'order':'bill';
+    else {
+      t.stage=t.stage==='enter'?'order':'bill';
+      if(t.stage==='bill'&&featureLevel()<=1&&!store.tasks.some(job=>job.owner))startTask(store,2,0,true);
+    }
   }
   for(let i=store.tasks.length-1;i>=0;i--) {
     const job=store.tasks[i];job.rem-=dt;
@@ -795,6 +811,9 @@ function stepStore(store,dt) {
       if(!startTask(store,role,slot)) break;
       team.turn=(slot+1)%count;
     }
+  }
+  if(featureLevel()<=1 && lowStock(store)!==undefined && !store.tasks.some(job=>job.owner)){
+    startTask(store,3,0,true,lowStock(store));
   }
 }
 function stepGame(dt) {
@@ -1788,6 +1807,13 @@ function constrainMap(){
   camera.x=clamp(camera.x,-W*.48*camera.scale,W*.48*camera.scale);
   camera.y=clamp(camera.y,-H*.48*camera.scale,H*.48*camera.scale);
 }
+let actorPopoverTimer=0;
+function showActorPopover(){
+  const box=$('actor-popover'),owner=selected().tasks.find(t=>t.owner);
+  put(box.querySelector('b'),owner?['ムギさん','ソラさん','ハルさん','トラックさん'][owner.role]||'店の仲間':'お客さん');
+  put(box.querySelector('span'),owner?['焼きたてをこしらえてるよ','できたてを運んでるよ','お代を受け取ってるよ','食材を届けてるよ'][owner.role]||'今日もええ仕事してるよ':'ほっこり、いただきます');
+  box.hidden=false;clearTimeout(actorPopoverTimer);actorPopoverTimer=setTimeout(()=>box.hidden=true,1800);
+}
 canvas.addEventListener('pointerdown',event=>{
   canvas.setPointerCapture(event.pointerId);pointers.set(event.pointerId,mapPoint(event));
   if(pointers.size===1) mapMoved=false;
@@ -1813,6 +1839,7 @@ function endPointer(event) {
   if(event.type==='pointerup'&&pointers.size===1&&!mapMoved){
     const point=mapPoint(event).map((v,i)=>(v-(i?H:W)/2-(i?camera.y:camera.x))/camera.scale+(i?H:W)/2);
     if(tab==='shop'&&Math.hypot(point[0]-catX,point[1]-catY)<Math.max(38,26*W/canvas.clientWidth)/camera.scale)petCat();
+    else if(tab==='shop') showActorPopover();
     const store=tab==='city'&&state.stores.find(s=>{const p=AREAS[s.id].point;return Math.abs(p[0]-point[0])<43&&Math.abs(p[1]-point[1])<32;});
     if(store) chooseStore(store.id);
   }
@@ -2544,6 +2571,17 @@ function badges(store,cash){
 function price(label,cost){
   return label+' '+format(cost)+(state.money<cost?'\nあと'+format(cost-state.money):'');
 }
+function requestText(goal){
+  if(!goal)return '';
+  const [,,type,value]=goal;
+  const names={rice:'おにぎり',cooks:'調理の手を',team:'仲間を',dishes:'品書きを',fixtures:'店の道具を',rep:'評判を',grade:'店構えを',stores:'支店を',managers:'店長を',orders:'料理を',lifetime:'売上を',regions:'街を'};
+  const subject=names[type]||'お店を';
+  if(type==='rice')return `ソラが「${subject}、もう少し食べたいなぁ」って言うてはる`;
+  if(type==='orders')return `常連さんが「あと${format(value)}食、届けられたらええね」って笑ってる`;
+  if(type==='lifetime')return 'ハル「今日は新しい味、試してみたい気分やなぁ」';
+  if(type==='grade')return 'お客さんが「もうちょっと広いお店やったらなぁ」って言うてはる';
+  return `ハル「${subject}、そろそろ考えてみよか」`;
+}
 
 function renderGoal(){
   showEnding();
@@ -2566,16 +2604,21 @@ function renderGoal(){
   put($('goal-stamp'),'一二三四五六七八九'[journey.claimed]||'福');
   put($('chapter-label'),chapter?'いまの目標 · 第'+(journey.claimed+1)+'章　ありがとう！':'全'+CHAPTERS.length+'章、ありがとう');
   const opening=goal?.[0]==='flagship' && progress===target && performance.now()<flagshipUntil;
-  put($('goal-name'),opening?'旗艦店オープン！':goal?goal[1]:chapter?'章のお礼を受け取ろう':'全国へ、ありがとう！');
+  const deferred=state.journey.deferUntil>state.elapsed;
+  put($('goal-name'),deferred?'今日はゆっくりでええよ':opening?'旗艦店オープン！':goal?requestText(goal):chapter?'章のお礼を受け取ろう':'全国へ、ありがとう！');
   put($('goal-count'),goal?exactCount(progress)+' / '+exactCount(target):'花まる');
   $('goal-progress').value=progress/target;
   put($('power-rate'),format(projectedRate())+'/秒');
   guide=goal&&!opening?recommend(goal):null;
   const hint=opening?'第6章、よう頑張ったね':guide?.hint||(chapter?'お礼が届いてるよ':'暖簾分けでさらに強くなろう');
-  put($('goal-hint'),deferredReward?'タップしてお礼を受け取ろう':hint);
+  put($('goal-hint'),deferredReward?'タップしてお礼を受け取ろう':deferred?'お店はあなたがいない間も回ってるよ':hint);
   put($('next-treat'),chapter?'次の楽しみ　'+chapter.power:'次の楽しみ　星を集めて暖簾分け');
   if(deferredReward) put($('goal-name'),deferredReward==='welcome'?'留守中の売上を受け取ろか':'章のお礼を受け取ろう');
-  const mark=guide && (tab===guide.page?guide.button:document.querySelector('[data-tab="'+guide.page+'"]'));
+  let mark=guide && (tab===guide.page?guide.button:document.querySelector('[data-tab="'+guide.page+'"]'));
+  if((!mark || mark.hidden || !mark.getClientRects?.().length) && featureLevel()===0){
+    mark=$('cook');
+  }
+  if(mark?.disabled)mark=null;
   if(highlighted!==mark){
     highlighted?.classList.remove('guide');
     highlighted=mark;highlighted?.classList.add('guide');
@@ -2585,6 +2628,12 @@ function renderGoal(){
     if(row) put(row,$('goal-count').textContent);
   }
 }
+
+$('goal-later').addEventListener('click',()=>{
+  state.journey.deferUntil=state.elapsed+35;
+  notify('あとでええよ。お店は、のんびり回っとくね');
+  save();renderUI();
+});
 
 function mutate(cost,change,origin,large=false,message) {
   if(cost>state.money) return false;
@@ -2900,7 +2949,61 @@ const recordUI=medals.map(([name,desc],i)=>{
 });
 const spots=[[50,32],[151,32],[286,31],[149,76],[275,68],[173,104],[54,66]];
 $('marks').innerHTML=spots.map(([x,y])=>`<text x="${x}" y="${y}"></text>`).join('');
+function applyFeatureGates(){
+  const level=featureLevel();
+  document.body.classList.toggle('early-game',level===0);
+  document.body.dataset.featureLevel=String(level);
+  const tabs={staff:'staff',equipment:'equipment',menu:'menu',city:'city',records:'records'};
+  for(const [id,tabName] of Object.entries(tabs)){
+    const open=featureOpen(id);
+    const button=document.querySelector(`[data-tab="${tabName}"]`);
+    if(button)button.hidden=!open;
+    const panel=$(tabName);if(panel&&!open)panel.hidden=true;
+  }
+  const collectionOpen=$('collection-open');
+  if(collectionOpen)collectionOpen.hidden=!featureOpen('collection');
+  const tabButtons=[...document.querySelectorAll('.tabs button:not([hidden])')];
+  document.querySelector('.tabs').style.gridTemplateColumns=`repeat(${Math.max(1,tabButtons.length)},minmax(48px,1fr))`;
+  const visibleTab=tabButtons.some(b=>b.dataset.tab===tab);
+  if(!visibleTab){tab='shop';$('shop').hidden=false;}
+  document.querySelector('.income').hidden=!featureOpen('menu');
+  document.querySelector('.power').hidden=!featureOpen('records');
+  $('journey').hidden=level===0;
+  if(level===0){$('serve').hidden=true;$('shop-lines').hidden=true;$('regular').hidden=true;$('stock-summary').hidden=true;}
+  else {$('serve').hidden=false;$('shop-lines').hidden=false;$('regular').hidden=false;$('stock-summary').hidden=false;}
+}
+function announceFeatures(){
+  if(!started)return;
+  const level=featureLevel(),seen=state.journey.featureSeen||0;
+  if(level>seen){
+    state.journey.featureSeen=level;
+    const unlocked=Object.entries(FEATURE_UNLOCK).filter(([,n])=>n===level).map(([id])=>FEATURE_LABEL[id]).filter(Boolean);
+    if(unlocked.length){
+      $('feature-curtain').classList.add('show');
+      notify(unlocked[0]);
+      setTimeout(()=>$('feature-curtain').classList.remove('show'),1500);
+    }
+    save();
+  }
+}
+const SMALL_EVENTS=[
+  ['ひなたが常連さんにすりすり','肉球印を一つ、帳場に押してくれたよ'],
+  ['雨宿りのお客さん','軒下が少しにぎやか。今日はゆっくりでええよ'],
+  ['ムギが焼きたてを持ってきた','ハルもお返しに、おにぎりを一つ包んだよ']
+];
+function maybeEvent(){
+  if(featureLevel()<1 || state.pending.money || document.querySelector('dialog[open]'))return;
+  const slot=Math.floor(state.elapsed/55);
+  if(slot<1 || slot===state.journey.eventAt)return;
+  state.journey.eventAt=slot;
+  const event=SMALL_EVENTS[slot%SMALL_EVENTS.length];
+  const box=$('small-event');box.hidden=false;put(box.querySelector('b'),event[0]);put(box.querySelector('span'),event[1]);
+  box.querySelector('button').onclick=()=>{state.paws=Math.min(99999,state.paws+(slot%3===0?1:0));box.hidden=true;notify('ひなた「にゃふ」　ありがとう');save();};
+}
 function renderUI() {
+  applyFeatureGates();
+  announceFeatures();
+  maybeEvent();
   document.body.classList.toggle('light',reducedLoad());
   updateCollectionButton();
   const store=selected(), menu=FOOD[store.menu], cash=state.money;
@@ -2915,16 +3018,17 @@ function renderUI() {
   if(tab==='city') $('map-detail').innerHTML=svg('star')+format(state.stars);
   else put($('map-detail'),menu.name);
   if(tab==='shop'){
+    put($('cook-label'),featureLevel()===0?'つくる':'調理する');
     const pending=store.queue.find(t=>t.stage==='order'), candidate=jobTarget(store,0);
     const listed=FOOD[(candidate||pending)?.dish??store.menu];
     const bill=jobTarget(store,2), ready=jobTarget(store,1);
     conversation();
     put($('stock-summary'),STOCK[menu.ingredient][0]+' '+store.stock[menu.ingredient]+' / '+capacity(store));
-    put($('cook-label'),owner?.role===0?'調理中…':'調理する');
+    put($('cook-label'),featureLevel()===0?'つくる':owner?.role===0?'調理中…':'調理する');
     put($('cook-detail'),owner?.role===0?FOOD[store.queue.find(t=>t.id===owner.id)?.dish||0].name+' · '+Math.max(1,Math.ceil(owner.rem))+'秒':candidate?listed.name+' · 約'+Math.ceil(taskTime(store,0,candidate.dish,true))+'秒':pending&&store.stock[listed.ingredient]<listed.units?'食材の搬入を待つ':'ご注文待ちやね');
     put($('serve-label'),owner?.role===2?'会計中…':bill?'お会計':owner?.role===1?'配膳中…':'料理を運ぶ');
     put($('serve-detail'),owner&&(owner.role===1||owner.role===2)?'いま手が離せへん':bill?'コイン '+format(bill.price):ready?FOOD[ready.dish].name+'が完成':store.queue.some(t=>t.stage==='eat')?'お食事中':'できたら運ぼう');
-    $('cook').disabled=!!owner||!candidate;
+    $('cook').disabled=!!owner||(!candidate&&featureLevel()>0);
     $('serve').disabled=!!owner||!(bill||ready);
     const refill=lowStock(store)??menu.ingredient;
     put(supplyUI.detail,store.tasks.some(t=>t.role===3)?'トラックで搬入中':STOCK[refill][0]+' · '+store.stock[refill]+' / '+capacity(store)+' · 仕入れ無料');
@@ -2999,6 +3103,7 @@ function renderUI() {
   renderGoal();
 }
 function showTab(next) {
+  if(next===tab && tab!=='shop') next='shop';
   document.body.dataset.page=next;
   const changed=tab!==next;tab=next;
   if(changed){resetMap();visual.clear();coins=[];window.scrollTo(0,0);}
@@ -3015,6 +3120,16 @@ document.querySelectorAll('.tabs button').forEach(button=>button.addEventListene
   showTab(button.dataset.tab);
   if(suggested) focusGuide();
 }));
+let sheetTouchY=0;
+document.querySelectorAll('.panel:not(#shop)').forEach(panel=>{
+  panel.addEventListener('touchstart',e=>{sheetTouchY=e.touches[0].clientY},{passive:true});
+  panel.addEventListener('touchend',e=>{if(e.changedTouches[0].clientY-sheetTouchY>58)showTab('shop')},{passive:true});
+});
+document.addEventListener('pointerdown',event=>{
+  if(tab!=='shop' && (event.target===canvas || event.target.classList.contains('map-card'))){
+    showTab('shop');
+  }
+});
 document.addEventListener('click',e=>{
   if(e.target.closest('button:not(.buy):not(.control)')) sound('tap');
 });

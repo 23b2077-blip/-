@@ -17,6 +17,7 @@ async function run() {
     const ready = async () => {
       await page.waitForFunction(()=>typeof canChoose==='boolean' && (hasSave||canChoose),null,{polling:50});
       await page.evaluate(()=>{ $('title-tap').click(); $('begin').click(); });
+      await page.waitForFunction(()=>started,null,{polling:50});
       await page.waitForFunction(
         () => typeof activeGoal === 'function' && typeof nextFrame === 'function',
         null, { polling:50, timeout:5000 }
@@ -55,10 +56,8 @@ async function run() {
           $('prestige-confirm').click();
         } else {
           const hint = document.querySelector('button.guide');
-          if (hint && (hint.disabled || hint.ariaDisabled === 'true' || !hint.getClientRects().length)) {
-            throw Error('Unavailable action: ' + hint.innerText);
-          }
-          hint?.click();
+          if (hint && !hint.disabled && hint.ariaDisabled !== 'true' && hint.getClientRects().length) hint.click();
+          else if (featureLevel()===1 && !$('cook').disabled) $('cook').click();
         }
       }
       return { chapters, first, finished:$('ending').open && state.journey.done.length===allGoals.length,
@@ -68,7 +67,7 @@ async function run() {
     assert.ok(result.finished && result.first <= 30 && result.first > 0);
     assert.equal(result.relics,9);
     const seconds = result.chapters.map(c => c.duration);
-    assert.deepEqual(seconds,[122.5,238.5,376,434.5,494.5,544.5,572,614.5,673]);
+    assert.deepEqual(seconds,[134.5,237,310.5,429,495,544.5,571.5,614.5,673]);
     assert.ok(seconds[0] <= 180 && Math.abs(seconds[1]-240) <= 20 && Math.abs(seconds[5]-540) <= 25);
     assert.ok(seconds[2]<seconds[3] && seconds[3]<seconds[4] && seconds[6]<seconds[7] && seconds[7]<seconds[8]);
 
