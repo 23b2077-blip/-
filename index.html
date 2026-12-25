@@ -10,7 +10,7 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon.svg">
 <script>
-  const APP_VERSION = '0.10.0';
+  const APP_VERSION = '0.11.0';
   const sheet = document.createElement('link');
   sheet.rel = 'stylesheet';
   sheet.href = './style.css?v=' + APP_VERSION;
@@ -113,7 +113,7 @@
 <path filter="url(#ink-edge)" d="M141 106H6V5L331 6V105H201M10 48L215 49V6M246 7V47H328M91 6V48M8 76H43V104" stroke="currentColor" fill="none" stroke-width="2"/>
 <g id="marks" fill="currentColor" font-size="12" font-weight="bold" text-anchor="middle"></g></svg><div id="equipment-list"></div></section>
   <section class="panel" id="menu" hidden><div class="section-head"><h2>本日のお品書き</h2></div><div id="food-list"></div><div class="section-head subhead"><h2>仕入れ</h2><span id="capacity"></span></div><div id="stock-list"></div></section>
-  <section class="panel" id="city" hidden><div class="section-head"><h2>街と支店</h2></div><div id="network" hidden></div><div id="branch-list"></div><div id="prestige"></div></section>
+  <section class="panel" id="city" hidden><div class="section-head"><h2>街と支店</h2></div><div id="town-heart" class="town-heart"></div><button id="town-open" class="control secondary">商店街の店を訪ねる</button><div id="network" hidden></div><div id="branch-list"></div><div id="prestige"></div></section>
   <section class="panel" id="records" hidden><div class="section-head"><h2>大福帳</h2><span id="achievement-count"></span></div><div id="record-summary"></div><div id="paws"></div><div id="book"></div><div id="pages"></div><div id="achievements"></div></section>
   <nav class="tabs" aria-label="メインメニュー">
     <button data-tab="shop" data-tab-icon="store" aria-current="page">店</button><button data-tab="staff" data-tab-icon="person">従業員</button><button data-tab="equipment" data-tab-icon="tools">設備</button><button data-tab="menu" data-tab-icon="book">メニュー</button><button data-tab="city" data-tab-icon="city">街</button><button data-tab="records" data-tab-icon="chart">きろく</button>
@@ -121,6 +121,9 @@
 </main>
 <div id="gold-flash" aria-hidden="true"></div>
 <div id="milestone" role="status"></div>
+<dialog id="prologue" aria-labelledby="prologue-title"><div class="prologue-scene"><div class="prologue-sky"></div><div class="prologue-shutter"></div><span class="prologue-light"></span></div><h2 id="prologue-title">ひるまちの灯り</h2><p id="prologue-line"></p><button id="prologue-next" class="control primary">続きを見る</button><button id="prologue-skip" class="soft">飛ばす</button></dialog>
+<dialog id="town-dialog" aria-labelledby="town-title"><header><h2 id="town-title">商店街の灯り</h2><form method="dialog"><button class="icon-button" aria-label="閉じる" data-icon="close"></button></form></header><p id="town-intro">店の人の話を聞いて、一軒ずつ灯りを戻そか。</p><div id="town-list"></div></dialog>
+<dialog id="festival-dialog" aria-labelledby="festival-title"><div class="festival-art">☀︎　☀︎　☀︎</div><h2 id="festival-title">おひさん祭り</h2><p id="festival-copy"></p><div id="festival-menu"></div><button id="festival-start" class="control primary">長い食卓をひらく</button><form method="dialog"><button class="soft">また後で</button></form></dialog>
 <dialog id="collection" aria-labelledby="collection-title">
   <header><h2 id="collection-title">まかない福引</h2><form method="dialog"><button class="icon-button" data-icon="close" aria-label="閉じる"></button></form></header>
   <nav id="album-tabs" aria-label="福引と手持ち">

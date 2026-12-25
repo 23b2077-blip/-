@@ -582,6 +582,16 @@ body[data-light=night] #version{color:var(--ink)}
 #three-map:active{cursor:grabbing}
 #refill-now{position:absolute;z-index:4;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));min-height:48px;padding:8px 13px;background:#fff1c9ed;color:var(--ai);border:2px solid var(--kaki);box-shadow:3px 4px #482e2738}
 #enhance-open{margin-top:8px;width:100%;min-height:48px}
+.town-heart{padding:10px 12px;background:#fff1c9;border:2px solid var(--kaki);color:var(--ai);font-weight:800;border-radius:5px 9px 4px 7px}
+#town-open{width:100%;min-height:48px;margin:8px 0}
+#town-dialog{width:min(430px,calc(100% - 20px));max-height:90dvh;overflow:auto}
+.town-note{margin:9px 0;padding:10px;background:#fff1c9;border:2px solid var(--kaki);box-shadow:3px 3px #482e2738;border-radius:5px 8px 4px 7px}
+.town-note.opened{background:#dfe8c7;border-color:var(--kusa)}
+.town-note h3{margin:0;color:var(--ai)}.town-note p{font-size:12px;line-height:1.45;margin:5px 0}.town-note small{display:block;color:var(--muted)}.town-note button{min-height:48px;width:100%;margin-top:7px}
+#prologue{width:min(390px,calc(100% - 24px));max-height:calc(100dvh - 20px);margin:auto;overflow:auto;background:#17313a;color:#fff4d2;border:2px solid #e7bf73;text-align:center}
+.prologue-scene{height:180px;position:relative;overflow:hidden;background:#10252d;border-radius:5px}.prologue-sky{position:absolute;inset:0;background:radial-gradient(circle at 60% 20%,#ffe7aa 0 16%,#ffe7aa33 17% 35%,transparent 36%)}.prologue-shutter{position:absolute;left:18%;right:18%;bottom:22px;height:72px;background:#7c4934;border:5px solid #482e27;box-shadow:0 -8px #b94e38}.prologue-light{position:absolute;left:43%;bottom:93px;width:72px;height:80px;background:#ffe7aa;filter:blur(2px);opacity:.8;clip-path:polygon(45% 0,100% 100%,0 100%)}
+#prologue-line{min-height:42px;line-height:1.6}.prologue-scene+ h2{color:#ffe7aa}
+#festival-dialog{width:min(410px,calc(100% - 20px));text-align:center;background:#fff1c9}.festival-art{font-size:28px;color:var(--shu);letter-spacing:12px}.festival-choice{display:block;width:100%;min-height:48px;margin:7px 0;text-align:left;background:#fff8df;border:2px solid var(--kaki);padding:10px;border-radius:5px}.festival-choice.selected{background:#dfe8c7;border-color:var(--kusa)}
 #enhance-book{width:min(430px,calc(100% - 20px));max-height:90dvh;overflow:auto}
 .upgrade-note{margin:9px 0;padding:10px;background:#fff1c9;border:2px solid var(--kaki);box-shadow:3px 3px #482e2738;border-radius:4px 8px 5px 7px;rotate:-.4deg}
 .upgrade-note:nth-child(2n){rotate:.6deg;background:#e5e9c7}

@@ -4,7 +4,8 @@ import * as THREE from './vendor/three.module.js';
 const canvas=document.querySelector('#three-map');
 const fallback=document.querySelector('#map');
 window.threeActive=false;
-let renderer,scene,camera,root,light,fill,clock;
+let renderer,scene,camera,root,townGroup,light,fill,clock;
+const townIds=['greengrocer','fishmonger','flower','bath','wagashi','photo','book','lantern'];
 let ready=false,raf=0,dragging=false,lastX=0,lastY=0,pinchStart=0,scale=1,offsetX=0,offsetY=0,lastTap=0,lastFrame=0,frameTotal=0,frameCount=0,autoFallback=false;
 const pointers=new Map();
 const actors=[];
@@ -32,6 +33,15 @@ function buildShop(){
   for(const x of [-3.1,3.1]){const lamp=shadow(sphere(.32,mats.red));lamp.position.set(x,1.75,-1.15);root.add(lamp)}
   for(const x of [-2.3,0,2.3]){const pot=shadow(cyl(.28,.45,mats.woodDark));pot.position.set(x,.36,1.6);root.add(pot);const tree=shadow(sphere(.65,mats.green));tree.position.set(x,.95,1.6);root.add(tree)}
   for(let i=0;i<4;i++){const t=shadow(cyl(.45,.12,mats.cream));t.position.set(-2+i*1.35,.25,1);root.add(t)}
+}
+function buildTown(){
+  townGroup=new THREE.Group();townGroup.visible=false;scene.add(townGroup);
+  addBox(townGroup,13,.22,9,mats.woodDark,0,-.15,0);
+  for(let i=0;i<8;i++){
+    const g=new THREE.Group();g.position.set((i%4-1.5)*2.6,0,Math.floor(i/4)*2.8-1.2);
+    addBox(g,2.2,.22,2,mats.woodDark,0,.1,0);addBox(g,1.8,1.4,.18,mats.cream,0,.85,-.8);addBox(g,2,.18,.2,mats.red,0,1.65,-.84);
+    const lamp=shadow(sphere(.18,mats.cream));lamp.position.set(0,1.25,-1);g.add(lamp);g.userData.index=i;townGroup.add(g);
+  }
 }
 function createActor(name,role,index,customer=false){
   const g=new THREE.Group();g.userData={name,role,customer,index};
@@ -69,7 +79,7 @@ function init(){
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.15));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
   scene=new THREE.Scene();camera=new THREE.OrthographicCamera(-6,6,8,-8,.1,100);camera.position.set(7,8,9);camera.lookAt(0,0,0);
   clock=new THREE.Clock();light=new THREE.DirectionalLight(0xffe0ae,2.6);light.position.set(-5,9,5);light.castShadow=true;light.shadow.mapSize.set(512,512);scene.add(light);document.querySelector('.map-card')?.classList.add('three-ready');window.threeActive=true;
-  fill=new THREE.HemisphereLight(0xfff0c8,0x5c6c58,1.25);scene.add(fill);buildShop();ready=true;canvas.hidden=false;fallback.hidden=true;resize();
+  fill=new THREE.HemisphereLight(0xfff0c8,0x5c6c58,1.25);scene.add(fill);buildShop();buildTown();window.threeSetTab=next=>{if(townGroup){townGroup.visible=next==='city';root.visible=next!=='city'}};window.__threeDebug=()=>({root:root.visible,town:townGroup.visible,children:townGroup.children.length,tab:window.__hirumachiView?.().tab});ready=true;canvas.hidden=false;fallback.hidden=true;resize();
   canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointermove',move);canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);canvas.addEventListener('dblclick',reset);
   window.addEventListener('resize',resize);setTimeout(()=>tick(),300);
 }
@@ -87,12 +97,13 @@ function tick(){
   if(autoFallback){fallback3d();raf=requestAnimationFrame(tick);return}
   window.threeActive=true;
   canvas.hidden=false;fallback.hidden=true;
+  if(townGroup){townGroup.visible=view.tab==='city';root.visible=view.tab!=='city';townGroup.children.forEach((g,i)=>{if(!g.userData||g.userData.index===undefined)return;const open=!!view.state?.townShops?.includes?.(townIds[g.userData.index]);g.children[1].material.color.setHex(open?0xffe0a0:0x6e5a50);g.children[2].material.color.setHex(open?0xbf4834:0x4a3b34);g.children[3].material.color.setHex(open?0xffe7aa:0x55483f)})}
   if(!root.children.length||actors.length===0)rebuildActors(view);
   if(Math.floor((view.state?.elapsed||0)/5)!==tick.lastBuild){tick.lastBuild=Math.floor((view.state?.elapsed||0)/5);rebuildActors(view)}
   const dusk=view.light==='dusk',night=view.light==='night';scene.background=new THREE.Color(night?palette.night:dusk?0xc7835f:0xd8b978);light.color.setHex(night?0xffc887:dusk?0xffaa72:0xffe0ae);light.intensity=night?1.5:dusk?2:2.6;fill.intensity=night?.7:1.25;
   const t=clock.getElapsedTime();actors.forEach((a,i)=>{const phase=a.userData.phase||0;const bob=Math.sin(t*2.2+phase)*.035;a.position.y=.15+bob;a.rotation.y=Math.sin(t*.45+phase)*.08;const moving=(i%3)!==2;for(const part of a.children.slice(3,5)){part.rotation.z=moving?Math.sin(t*4+phase)*(i%2?.42:-.42):0}for(const part of a.children.slice(5,7)){part.rotation.z=moving?Math.sin(t*4+phase)*(i%2?.25:-.25):0}});
   renderer.render(scene,camera);
-  const now=performance.now();if(lastFrame){frameTotal+=now-lastFrame;frameCount++;if(frameCount>=45){if(frameTotal/frameCount>30){autoFallback=true;fallback3d();}frameTotal=0;frameCount=0}}lastFrame=now;
+  const now=performance.now();if(lastFrame){frameTotal+=now-lastFrame;frameCount++;if(frameCount>=45){if(frameTotal/frameCount>90){autoFallback=true;fallback3d();}frameTotal=0;frameCount=0}}lastFrame=now;
   if(autoFallback){raf=requestAnimationFrame(tick);return}
   raf=requestAnimationFrame(tick)
 }
