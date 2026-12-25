@@ -10,7 +10,7 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon.svg">
 <script>
-  const APP_VERSION = '0.8.0';
+  const APP_VERSION = '0.8.1';
   const sheet = document.createElement('link');
   sheet.rel = 'stylesheet';
   sheet.href = './style.css?v=' + APP_VERSION;
@@ -90,6 +90,12 @@
     <div id="map-flash"></div>
     <div id="power-boost" role="status" hidden><small></small><strong></strong></div>
   </section>
+  <button id="goal-tab" type="button" aria-expanded="false" aria-controls="goal-drawer"><span id="goal-tab-mark">目標</span><b id="goal-tab-count" hidden>0</b></button>
+  <aside id="goal-drawer" hidden aria-label="目標とお礼">
+    <div class="goal-drawer-head"><strong id="goal-drawer-title">いまのお願い</strong><button id="goal-drawer-close" type="button" aria-label="目標を閉じる">×</button></div>
+    <p id="goal-drawer-name"></p><progress id="goal-drawer-progress" max="1" value="0"></progress><small id="goal-drawer-count"></small>
+    <p id="goal-drawer-reward"></p><button id="goal-reward" type="button" class="control primary">お礼を受け取る</button>
+  </aside>
   <div id="feature-curtain" aria-hidden="true"><span>のれんが一枚、増えたで</span></div>
   <aside id="small-event" hidden aria-live="polite"><b></b><span></span><button type="button">のぞく</button></aside>
   <aside id="actor-popover" hidden aria-live="polite"><b></b><span></span></aside>

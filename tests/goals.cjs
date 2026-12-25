@@ -1,0 +1,28 @@
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+(async()=>{
+  const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'});
+  const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));
+  await p.goto(process.env.GAME_URL||'http://127.0.0.1:4299/');
+  await p.waitForFunction(()=>typeof canChoose==='boolean');
+  await p.tap('#title-tap');await p.tap('#begin');await p.waitForFunction(()=>started);
+  await p.evaluate(()=>{state.journey.rewards=[{kind:'goal',amount:123,labels:['おにぎり']}];state.journey.goalOpen=false;save();renderUI()});
+  assert.equal(await p.locator('#goal-drawer').isHidden(),true);
+  await p.tap('#goal-tab');
+  assert.equal(await p.locator('#goal-drawer').isVisible(),true);
+  assert.equal(await p.locator('#goal-tab-count').innerText(),'1');
+  const before=await p.evaluate(()=>state.money);
+  await p.tap('#goal-reward');
+  assert.equal(await p.evaluate(()=>state.money),before+123);
+  await p.evaluate(()=>{state.journey.rewards=[{kind:'goal',amount:4},{kind:'goal',amount:5}];save();renderUI()});
+  await p.reload();await p.waitForFunction(()=>typeof canChoose==='boolean');await p.tap('#title-tap');await p.tap('#begin');await p.waitForFunction(()=>started);
+  assert.equal(await p.locator('#goal-tab-count').innerText(),'2');
+  await p.tap('#goal-tab');await p.tap('#goal-reward');await p.tap('#goal-reward');
+  assert.equal(await p.evaluate(()=>state.journey.rewards.length),0);
+  await p.evaluate(()=>{state.journey.rewards=[{kind:'chapter',amount:77,chapter:state.journey.claimed}];state.journey.goalOpen=false;save();renderUI()});
+  assert.equal(await p.locator('#chapter-win').isVisible(),false);
+  await p.tap('#goal-tab');await p.tap('#goal-reward');
+  assert.equal(await p.locator('#chapter-win').isVisible(),true);
+  assert.deepEqual(errors,[]);console.log('goal tab, persistence and chapter handoff passed');await b.close();
+})().catch(e=>{console.error(e);process.exitCode=1});

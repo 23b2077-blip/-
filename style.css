@@ -480,6 +480,24 @@ body:not(.quiet,.light) #chapter-win[open] #win-bonus{animation:brush .86s both}
 #collection-open.unclaimed::after{right:-2px;top:-5px}
 #goal-hint{color:var(--pine)}
 
+/* 目標は小さな帳場札にしまい、店の景色を邪魔しない。 */
+#journey{display:none!important}
+#goal-tab{position:fixed;z-index:12;top:max(10px,env(safe-area-inset-top));right:62px;min-width:58px;min-height:48px;padding:7px 10px;background:#fff1c9e8;color:var(--ai);border:2px solid var(--kaki);border-radius:4px 9px 5px 8px;box-shadow:3px 4px #482e2738;rotate:1deg;font-weight:800}
+#goal-tab.ready{background:#d97949;color:#fff8dc;border-color:#914029}
+#goal-tab b{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:3px;background:#fff1c9;color:var(--shu);border-radius:50%;font-size:11px}
+#goal-tab.ready{animation:goal-tab-bounce .6s ease-out}
+@keyframes goal-tab-bounce{0%,100%{transform:scale(1)}35%{transform:scale(1.14) rotate(-3deg)}70%{transform:scale(.96) rotate(2deg)}}
+#goal-drawer{position:fixed;z-index:11;top:max(65px,calc(env(safe-area-inset-top) + 57px));right:9px;width:min(310px,calc(100% - 18px));padding:13px 14px;background:#fff8dfef;color:var(--ink);border:2px solid var(--kaki);border-radius:5px 12px 6px 9px;box-shadow:4px 6px #482e2738;rotate:-.6deg}
+#goal-drawer[hidden]{display:none}
+.goal-drawer-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px dashed var(--kaki);padding-bottom:5px}
+.goal-drawer-head strong{font-size:14px;color:var(--ai)}
+#goal-drawer-close{min-width:44px;min-height:44px;background:transparent;color:var(--ink);font-size:24px}
+#goal-drawer-name{font-size:13px;line-height:1.45;margin:9px 0 5px;font-weight:800}
+#goal-drawer-progress{width:100%;height:9px;accent-color:var(--shu)}
+#goal-drawer-count{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+#goal-drawer-reward{font-size:11px;color:var(--pine);margin:7px 0}
+#goal-reward{width:100%;min-height:48px}
+
 #staff-list .main strong{display:inline-block;width:fit-content;rotate:-2deg}
 #staff-list .staff-card:nth-child(odd){border-left:0;border-right:6px solid var(--kusa);margin-left:10px}
 #staff-list .staff-card:nth-child(3n){background:var(--fiber) #efe2bd}

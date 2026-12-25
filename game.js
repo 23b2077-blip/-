@@ -395,7 +395,7 @@ function newStore(id) {
     queue:[],tasks:[],arrival:.7,delivery:0,serial:0};
 }
 function fresh(stars=0) {
-  return {v:1,paws:0,streetVolume:CAMPAIGN.defaultVolume,book:[],ambience:false,haptic:true,light:false,collection:newCollection(),volume:CAMPAIGN.defaultVolume,journey:{claimed:0,done:[],regions:0,tutorial:0,ending:false,featureSeen:0,deferUntil:0,eventAt:0},money:stars*TUNING.starCapital,total:0,lifetime:0,orders:0,stars,rounds:0,menu:FOOD.map((_,i)=>i===0),
+  return {v:1,paws:0,streetVolume:CAMPAIGN.defaultVolume,book:[],ambience:false,haptic:true,light:false,collection:newCollection(),volume:CAMPAIGN.defaultVolume,journey:{claimed:0,done:[],regions:0,tutorial:0,ending:false,featureSeen:0,deferUntil:0,eventAt:0,goalOpen:false,rewards:[]},money:stars*TUNING.starCapital,total:0,lifetime:0,orders:0,stars,rounds:0,menu:FOOD.map((_,i)=>i===0),
     mastery:FOOD.map(()=>0),medals:[],stores:[newStore(0)],elapsed:0,stamp:Date.now(),pending:{money:0,time:0,orders:0,dish:0},
     recent:[],peak:0,mute:false,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches,selected:0};
 }
@@ -454,6 +454,8 @@ function normalize(raw) {
     journey.featureSeen=whole(raw.journey.featureSeen,CHAPTERS.length);
     journey.deferUntil=num(raw.journey.deferUntil,0);
     journey.eventAt=num(raw.journey.eventAt,0);
+    journey.goalOpen=raw.journey.goalOpen===true;
+    journey.rewards=Array.isArray(raw.journey.rewards)?raw.journey.rewards.filter(r=>r&&['goal','chapter'].includes(r.kind)&&Number.isFinite(r.amount)&&r.amount>0).map(r=>({kind:r.kind,amount:num(r.amount),chapter:whole(r.chapter,CHAPTERS.length),labels:Array.isArray(r.labels)?r.labels.slice(0,5):[]})):[];
     if(raw.journey.lastBonus) journey.lastBonus=num(raw.journey.lastBonus);
     if(journey.claimed>=7) out.stores[0].manager=true;
     const ids=new Set(Array.isArray(raw.journey.done)?raw.journey.done:[]);
@@ -2201,6 +2203,7 @@ function completeGoals() {
   if(deferredReward||performance.now()<flagshipUntil) return;
   const chapter=currentChapter();
   if(!chapter || state.pending.money || document.hidden || simSilent || document.querySelector('dialog[open]')) return;
+  state.journey.rewards ||= [];
   const won=[];
   let goal=activeGoal();
   while(goal && metric(goal[2])>=goal[3]){
@@ -2210,29 +2213,16 @@ function completeGoals() {
   if(won.length){
     const basis=Math.max(CAMPAIGN.minRate,currentRate||projectedRate());
     const payment=won.length*Math.round(basis*60*minutes*factor('bonus'));
-    state.money=Math.min(LIMIT,state.money+payment);
-    if(!goal) state.journey.lastBonus=payment;
+    state.journey.rewards.push({kind:'goal',amount:payment,labels:won});
     save();
     sound('goal');
-    if(goal){
-      const rewardTime=Math.round(minutes*factor('bonus')*100)/100;
-      banner('ありがとう！　+'+format(payment)+' コイン',won.length>1?won.length+'件 · 売上 '+rewardTime+'分ぶんずつ':'売上 '+rewardTime+'分ぶん');
-      shower();
-    }
+    bump($('goal-tab'));
   }
-  if(!goal) {
-    put($('memo'),journals[powerLevel()]);
-    put($('win-kicker'),'第'+(powerLevel()+1)+'章　'+chapter.title);
-    put($('reward-icon'),'御礼');
-    put($('reward-name'),chapter.power+'！');
-    put($('reward-info'),chapter.detail);
-    const bonus=state.journey.lastBonus;
-    put($('win-bonus'),bonus?'ありがとう！　+'+format(bonus)+' コインのお礼':'おおきに、お礼は渡してあるよ');
-    prepareChoices(powerLevel());
-    const modal=$('chapter-win');
-    modal.showModal();vibrate(32);
-    if(!state.quiet) modal.animate([{scale:'.75',opacity:0},{scale:'1.04',opacity:1},{scale:'1'}],{duration:480});
-    shower(true);sound('chapter');
+  if(!goal && !state.journey.rewards.some(r=>r.kind==='chapter'&&r.chapter===powerLevel())) {
+    const payment=Math.max(0,won.length?state.journey.rewards.at(-1).amount:(state.journey.lastBonus||0));
+    state.journey.lastBonus=payment;
+    state.journey.rewards.push({kind:'chapter',amount:payment,chapter:powerLevel(),labels:[chapter.title]});
+    save();sound('chapter');bump($('goal-tab'));
   }
 }
 function projectedRate(){
@@ -2275,10 +2265,15 @@ function drawPower(now) {
 function claimPower() {
   const chapter=currentChapter();
   if(!chapter || activeGoal() || !$('chapter-win').open) return;
+  const chapterReward=(state.journey.rewards||[]).find(r=>r.kind==='chapter'&&r.chapter===powerLevel());
   const before=projectedRate();
   const cookTime=taskTime(selected(),0,selected().menu,false);
   const traffic=60/arrivalInterval(selected());
   if(!pickRelic(powerLevel(),selectedRelic)) return;
+  if(chapterReward){
+    state.journey.rewards=state.journey.rewards.filter(r=>r!==chapterReward);
+    credit(chapterReward.amount,true);
+  }
   state.collection.tickets+=LOTTERY.perChapter;
   state.journey.claimed++;
   delete state.journey.lastBonus;
@@ -2628,6 +2623,60 @@ function renderGoal(){
     if(row) put(row,$('goal-count').textContent);
   }
 }
+
+function openChapterReward(reward){
+  const index=reward.chapter, chapter=CHAPTERS[index];
+  if(!chapter || index!==powerLevel()) return false;
+  put($('memo'),journals[index]);
+  put($('win-kicker'),'第'+(index+1)+'章　'+chapter.title);
+  put($('reward-icon'),'御礼');
+  put($('reward-name'),chapter.power+'！');
+  put($('reward-info'),chapter.detail);
+  put($('win-bonus'),reward.amount?'ありがとう！　+'+format(reward.amount)+' コインのお礼':'おおきに、章のお礼をどうぞ');
+  prepareChoices(index);
+  const modal=$('chapter-win');
+  modal.showModal();
+  if(!state.quiet) modal.animate([{scale:'.75',opacity:0},{scale:'1.04',opacity:1},{scale:'1'}],{duration:480});
+  shower(true);sound('chapter');
+  return true;
+}
+function renderGoalTab(){
+  if(!started)return;
+  const rewards=state.journey.rewards||[], chapterReward=rewards.find(r=>r.kind==='chapter');
+  const goal=activeGoal(), chapter=currentChapter();
+  const count=rewards.length;
+  $('goal-tab-count').hidden=!count;
+  put($('goal-tab-count'),count);
+  $('goal-tab').classList.toggle('ready',!!count);
+  $('goal-tab').setAttribute('aria-expanded',String(state.journey.goalOpen===true));
+  $('goal-drawer').hidden=state.journey.goalOpen!==true;
+  if(state.journey.goalOpen!==true)return;
+  put($('goal-drawer-title'),chapterReward?'章のお礼が届いてるよ':count?'お礼が届いてるよ':'いまのお願い');
+  put($('goal-drawer-name'),chapterReward?`「${chapter?.title||'章'}」をよう頑張ったね`:(goal?requestText(goal):'次のお願いを考え中やよ'));
+  const progress=goal?Math.min(metric(goal[2]),goal[3]):chapterReward?1:0, target=goal?.[3]||1;
+  $('goal-drawer-progress').value=progress/target;
+  put($('goal-drawer-count'),goal?exactCount(progress)+' / '+exactCount(target):chapterReward?'章のお礼を受け取れるよ':'お店は、あなたがいない間も回ってるよ');
+  put($('goal-drawer-reward'),count?(count+'件のお礼 · '+(rewards[0].kind==='chapter'?'新しい力もあるよ':'コインを用意したよ')):'お願いは、急がんでも大丈夫やで');
+  $('goal-reward').hidden=!count;
+  put($('goal-reward'),chapterReward?'章のお礼と新しい力を開く':'コインのお礼を受け取る');
+}
+$('goal-tab').addEventListener('click',()=>{
+  state.journey.goalOpen=!state.journey.goalOpen;save();renderGoalTab();
+});
+$('goal-drawer-close').addEventListener('click',()=>{$('goal-tab').click();});
+$('goal-reward').addEventListener('click',()=>{
+  const rewards=state.journey.rewards||[], reward=rewards[0];
+  if(!reward)return;
+  if(reward.kind==='chapter'){
+    if(openChapterReward(reward)){$('goal-drawer').hidden=true;state.journey.goalOpen=false;save();}
+    return;
+  }
+  rewards.shift();credit(reward.amount,true);floatCoin(canvas.clientWidth*.5,canvas.clientHeight*.28,reward.amount);
+  sound('coin');notify('ありがとう！　+'+format(reward.amount)+' コイン');save();renderUI();renderGoalTab();
+});
+document.addEventListener('pointerdown',e=>{
+  if(state.journey?.goalOpen && !e.target.closest('#goal-drawer,#goal-tab')){state.journey.goalOpen=false;save();renderGoalTab();}
+});
 
 $('goal-later').addEventListener('click',()=>{
   state.journey.deferUntil=state.elapsed+35;
@@ -3101,6 +3150,7 @@ function renderUI() {
     recordUI.forEach((row,i)=>{const won=state.medals.includes(i);row.node.classList.toggle('locked',!won);put(row.status,won?'花まる':'これから');});
   }
   renderGoal();
+  renderGoalTab();
 }
 function showTab(next) {
   if(next===tab && tab!=='shop') next='shop';
