@@ -10,7 +10,7 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon.svg">
 <script>
-  const APP_VERSION = '0.9.1';
+  const APP_VERSION = '0.10.0';
   const sheet = document.createElement('link');
   sheet.rel = 'stylesheet';
   sheet.href = './style.css?v=' + APP_VERSION;
@@ -106,7 +106,7 @@
   <aside id="actor-popover" hidden aria-live="polite"><b></b><span></span></aside>
   <section class="panel" id="shop"><div class="section-head"><h2>おしごと</h2><span id="stock-summary"></span></div>
     <div class="manual"><button id="cook" class="control primary"><span data-icon="flame"></span><span><b id="cook-label">調理する</b><small id="cook-detail">おにぎり</small></span></button><button id="serve" class="control secondary"><span data-icon="tray"></span><span><b id="serve-label">料理を運ぶ</b><small id="serve-detail">できあがりを待つ</small></span></button></div>
-    <button id="regular" aria-label="ひるまちの仲間とおしゃべり"></button><div id="shop-lines"></div>
+    <button id="regular" aria-label="ひるまちの仲間とおしゃべり"></button><div id="shop-lines"></div><button id="enhance-open" class="control secondary" hidden>強化帳をひらく</button>
   </section>
   <section class="panel" id="staff" hidden><div class="section-head"><h2>うちの仲間</h2><span>長押しで続けて買えるよ</span></div><div id="staff-list"></div></section>
   <section class="panel" id="equipment" hidden><div class="section-head"><h2>店の見取り図</h2><span>長押しで続けて買えるよ</span></div><svg id="plan" viewBox="0 0 338 112" role="img" aria-label="店内の設備と台数">
@@ -146,6 +146,7 @@
         </div>
       </div>
       <button class="control primary" id="roll"></button>
+      <button class="control secondary" id="roll-ten" type="button">10連（まかない券10枚）</button>
       <div id="pity-label"></div><div id="pity-track"></div>
       <p id="draw-rules"></p>
     </section>
@@ -160,6 +161,7 @@
     </section>
   </div>
 </dialog>
+<dialog id="enhance-book" aria-labelledby="enhance-title"><header><h2 id="enhance-title">強化帳</h2><form method="dialog"><button class="icon-button" aria-label="閉じる" data-icon="close"></button></form></header><p id="enhance-summary">店の格を、好きな方向へ育てよか。</p><div id="enhance-recommend"></div><details><summary>強化を全部見る</summary><div id="enhance-all"></div></details></dialog>
 <div id="toast" role="status"></div>
 <div id="festivities" aria-hidden="true"></div>
 <div id="goal-banner" role="status" hidden></div>

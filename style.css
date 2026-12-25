@@ -581,6 +581,13 @@ body[data-light=night] #version{color:var(--ink)}
 #three-map:not([hidden]){display:block}
 #three-map:active{cursor:grabbing}
 #refill-now{position:absolute;z-index:4;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));min-height:48px;padding:8px 13px;background:#fff1c9ed;color:var(--ai);border:2px solid var(--kaki);box-shadow:3px 4px #482e2738}
+#enhance-open{margin-top:8px;width:100%;min-height:48px}
+#enhance-book{width:min(430px,calc(100% - 20px));max-height:90dvh;overflow:auto}
+.upgrade-note{margin:9px 0;padding:10px;background:#fff1c9;border:2px solid var(--kaki);box-shadow:3px 3px #482e2738;border-radius:4px 8px 5px 7px;rotate:-.4deg}
+.upgrade-note:nth-child(2n){rotate:.6deg;background:#e5e9c7}
+.upgrade-note strong,.upgrade-note small,.upgrade-note span{display:block}
+.upgrade-note strong{color:var(--ai);font-size:14px}.upgrade-note small{margin:4px 0;color:var(--ink)}.upgrade-note span{font-size:12px;color:var(--kusa);font-weight:800}
+.upgrade-actions{display:flex;gap:6px;margin-top:8px}.upgrade-actions .buy{min-height:44px;flex:1;padding:6px 3px}
 .map-card.three-ready #map{display:none}
 .map-card.three-ready #three-map{display:block}
 body.light .map-card.three-ready #map{display:block}
