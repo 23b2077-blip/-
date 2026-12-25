@@ -194,14 +194,14 @@ const CHAPTERS = [
 ];
 const allGoals = CHAPTERS.flatMap(chapter => chapter.goals);
 const TOWN_SHOPS=[
-  {id:'greengrocer',name:'八百屋',mark:'八',chapter:2,cost:1800,thanks:8,dish:2,help:'食材ランクを育ててくれる',reason:'仕入れが続かず、店を閉めていたんや。',trigger:'ハルの野菜たっぷりカレー'},
-  {id:'fishmonger',name:'魚屋',mark:'魚',chapter:3,cost:4200,thanks:12,dish:4,help:'魚の仕入れを助けてくれる',reason:'海の便りが減って、寂しくなってな。',trigger:'ソラのお寿司'},
-  {id:'flower',name:'花屋',mark:'花',chapter:4,cost:9000,thanks:16,dish:0,help:'評判の伸びを助けてくれる',reason:'飾る人がおらんようになってしもた。',trigger:'おひさんのおにぎり'},
-  {id:'bath',name:'銭湯',mark:'湯',chapter:5,cost:18000,thanks:20,dish:5,help:'夜のお客さんを増やしてくれる',reason:'煙突の火を、もう一度見たくてな。',trigger:'ムギのステーキ'},
-  {id:'wagashi',name:'和菓子屋',mark:'菓',chapter:6,cost:36000,thanks:26,dish:6,help:'料理の単価を助けてくれる',reason:'甘いものを待つ声が聞こえんくなった。',trigger:'海鮮御膳のおすそわけ'},
-  {id:'photo',name:'写真館',mark:'写',chapter:7,cost:80000,thanks:34,dish:7,help:'放置中の収入を助けてくれる',reason:'記念日を写す場所がなくなったんや。',trigger:'街のフルコース'},
-  {id:'book',name:'本屋',mark:'本',chapter:8,cost:160000,thanks:44,dish:3,help:'修業の経験値を助けてくれる',reason:'読む人が減って、棚が眠っていた。',trigger:'ラーメンと昔話'},
-  {id:'lantern',name:'提灯屋',mark:'灯',chapter:9,cost:320000,thanks:56,dish:8,help:'大繁盛の確率を助けてくれる',reason:'灯りをともす祭りがなくなっていた。',trigger:'星の晩餐を一緒に'},
+  {id:'greengrocer',name:'八百屋',mark:'八',chapter:2,cost:1800,thanks:12,dish:2,help:'食材ランクを育ててくれる',reason:'仕入れが続かず、店を閉めていたんや。',trigger:'ハルの野菜たっぷりカレー'},
+  {id:'fishmonger',name:'魚屋',mark:'魚',chapter:3,cost:4200,thanks:20,dish:4,help:'魚の仕入れを助けてくれる',reason:'海の便りが減って、寂しくなってな。',trigger:'ソラのお寿司'},
+  {id:'flower',name:'花屋',mark:'花',chapter:4,cost:9000,thanks:30,dish:0,help:'評判の伸びを助けてくれる',reason:'飾る人がおらんようになってしもた。',trigger:'おひさんのおにぎり'},
+  {id:'bath',name:'銭湯',mark:'湯',chapter:5,cost:18000,thanks:42,dish:5,help:'夜のお客さんを増やしてくれる',reason:'煙突の火を、もう一度見たくてな。',trigger:'ムギのステーキ'},
+  {id:'wagashi',name:'和菓子屋',mark:'菓',chapter:6,cost:36000,thanks:56,dish:6,help:'料理の単価を助けてくれる',reason:'甘いものを待つ声が聞こえんくなった。',trigger:'海鮮御膳のおすそわけ'},
+  {id:'photo',name:'写真館',mark:'写',chapter:7,cost:80000,thanks:72,dish:7,help:'放置中の収入を助けてくれる',reason:'記念日を写す場所がなくなったんや。',trigger:'街のフルコース'},
+  {id:'book',name:'本屋',mark:'本',chapter:8,cost:160000,thanks:90,dish:3,help:'修業の経験値を助けてくれる',reason:'読む人が減って、棚が眠っていた。',trigger:'ラーメンと昔話'},
+  {id:'lantern',name:'提灯屋',mark:'灯',chapter:9,cost:320000,thanks:110,dish:8,help:'大繁盛の確率を助けてくれる',reason:'灯りをともす祭りがなくなっていた。',trigger:'星の晩餐を一緒に'},
 ];
 
 const CAREER = {
@@ -424,7 +424,7 @@ function newStore(id) {
     queue:[],tasks:[],arrival:.7,delivery:0,serial:0};
 }
 function fresh(stars=0) {
-  return {v:1,paws:0,streetVolume:CAMPAIGN.defaultVolume,book:[],ambience:false,haptic:true,light:false,collection:newCollection(),volume:CAMPAIGN.defaultVolume,upgrades:{},ticketMilestone:0,thanks:0,townShops:[],prologueSeen:false,festival:false,festivalReady:false,festivalMenu:[],journey:{claimed:0,done:[],regions:0,tutorial:0,ending:false,featureSeen:0,deferUntil:0,eventAt:0,goalOpen:false,rewards:[]},money:stars*TUNING.starCapital,total:0,lifetime:0,orders:0,stars,rounds:0,menu:FOOD.map((_,i)=>i===0),
+  return {v:1,paws:0,streetVolume:CAMPAIGN.defaultVolume,book:[],ambience:false,haptic:true,light:false,collection:newCollection(),volume:CAMPAIGN.defaultVolume,upgrades:{},ticketMilestone:0,thanks:0,townShops:[],townTalk:{},prologueSeen:false,festival:false,festivalReady:false,festivalMenu:[],journey:{claimed:0,done:[],regions:0,tutorial:0,ending:false,featureSeen:0,deferUntil:0,eventAt:0,goalOpen:false,rewards:[]},money:stars*TUNING.starCapital,total:0,lifetime:0,orders:0,stars,rounds:0,menu:FOOD.map((_,i)=>i===0),
     mastery:FOOD.map(()=>0),medals:[],stores:[newStore(0)],elapsed:0,stamp:Date.now(),pending:{money:0,time:0,orders:0,dish:0},
     recent:[],peak:0,mute:false,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches,selected:0};
 }
@@ -442,6 +442,7 @@ function normalize(raw) {
   out.ticketMilestone=num(raw.ticketMilestone, LIMIT);
   out.thanks=num(raw.thanks, LIMIT);
   out.townShops=Array.isArray(raw.townShops)?raw.townShops.filter(id=>TOWN_SHOPS.some(s=>s.id===id)):[ ];
+  out.townTalk=raw.townTalk&&typeof raw.townTalk==='object'?Object.fromEntries(TOWN_SHOPS.map(s=>[s.id,Math.max(0,Math.min(3,whole(raw.townTalk[s.id])))])) : {};
   out.prologueSeen=raw.prologueSeen===true;
   out.festival=raw.festival===true;
   out.festivalReady=raw.festivalReady===true;
@@ -2452,8 +2453,17 @@ function townBenefit(shop){
   const map={greengrocer:'equip',fishmonger:'portion',flower:'quality',bath:'prosperity',wagashi:'quality',photo:'idle',book:'training',lantern:'prosperity'};
   return map[shop.id];
 }
+function talkTown(id){
+  const shop=TOWN_SHOPS.find(s=>s.id===id);if(!shop)return;
+  const stage=state.townTalk[id]||0;
+  if(stage===1&&state.mastery[shop.dish]<1){notify(shop.name+'の人は「'+shop.trigger+'を一皿、食べてみたいなぁ」');return;}
+  const lines=[shop.reason,'「'+shop.trigger+'を思い出す味やね。もう一度、店を開けてみよか」','「ありがとう。商店街の灯り、うちらも守るで」'];
+  notify(shop.name+'の人：'+lines[Math.min(stage,2)]);
+  state.townTalk[id]=Math.min(3,stage+1);save();renderTown();
+}
 function reviveTown(id){
   const shop=TOWN_SHOPS.find(s=>s.id===id);if(!shop||state.townShops.includes(id)||!townUnlocked(shop))return;
+  if((state.townTalk[id]||0)<3){notify('まずは店の人の話を、もう少し聞いてみよか');return;}
   if(state.money<shop.cost||state.thanks<shop.thanks){notify('もう少しだけ、ありがとうを集めよか');return;}
   state.money-=shop.cost;state.thanks-=shop.thanks;state.townShops.push(id);
   const benefit=townBenefit(shop);if(benefit)state.upgrades[benefit]=(state.upgrades[benefit]||0)+1;
@@ -2466,7 +2476,7 @@ function renderTown(){
   const list=$('town-list');if(!list)return;list.replaceChildren();
   const available=TOWN_SHOPS.filter(s=>townUnlocked(s)&&!state.townShops.includes(s.id)).slice(0,3);
   const cards=[...TOWN_SHOPS.filter(s=>state.townShops.includes(s.id)),...available];
-  cards.forEach(shop=>{const node=document.createElement('article');node.className='town-note '+(state.townShops.includes(shop.id)?'opened':'');const done=state.townShops.includes(shop.id);node.innerHTML='<h3></h3><p></p><small></small><button class="control secondary"></button>';put(node.querySelector('h3'),shop.mark+' '+shop.name+(done?' · 開店中':''));put(node.querySelector('p'),done?'灯りがともり、'+shop.help+'。':shop.reason+' '+shop.trigger+'を届けたら、もう一度開ける気になるかもしれへん。');put(node.querySelector('small'),done?'町の助け：'+shop.help:'必要：'+format(shop.cost)+'コイン · ありがとう '+format(shop.thanks));const button=node.querySelector('button');button.hidden=done;button.textContent='この店を起こす';button.onclick=()=>reviveTown(shop.id);list.append(node)});
+  cards.forEach(shop=>{const node=document.createElement('article');node.className='town-note '+(state.townShops.includes(shop.id)?'opened':'');const done=state.townShops.includes(shop.id),talk=state.townTalk[shop.id]||0;node.innerHTML='<h3></h3><p></p><small></small><button class="control secondary talk-town"></button><button class="control secondary revive-town"></button>';put(node.querySelector('h3'),shop.mark+' '+shop.name+(done?' · 開店中':''));put(node.querySelector('p'),done?'灯りがともり、'+shop.help+'。':shop.reason+' '+shop.trigger+'を届けたら、もう一度開ける気になるかもしれへん。<br>話の進み具合：'+talk+' / 3');put(node.querySelector('small'),done?'町の助け：'+shop.help:'必要：'+format(shop.cost)+'コイン · ありがとう '+format(shop.thanks));const talkButton=node.querySelector('.talk-town');talkButton.textContent=done?'話を聞く':'店の人と話す';talkButton.onclick=()=>talkTown(shop.id);const button=node.querySelector('.revive-town');button.hidden=done;button.textContent=talk>=3?'この店を起こす':'話を聞いてから';button.disabled=talk<3;button.onclick=()=>reviveTown(shop.id);list.append(node)});
   if(!cards.length)put(list,'次の章で、また新しいシャッターを見に行こか。');
   $('town-open').textContent=open===TOWN_SHOPS.length?'おひさん祭りの準備を見る':'商店街の店を訪ねる';
 }
@@ -2477,10 +2487,14 @@ function maybeFestival(){
 function openFestival(){
   if(!state.festivalReady||state.festival||powerLevel()<CHAPTERS.length||state.townShops.length<TOWN_SHOPS.length||$('festival-dialog').open)return;
   put($('festival-copy'),'八軒の灯りがそろったで。これまでの料理から三品選んで、町じゅうの人と長い食卓を囲もか。');
-  const box=$('festival-menu');box.replaceChildren();const picks=FOOD.map((food,i)=>({food,i})).filter(x=>state.menu[x.i]).slice(0,3);state.festivalMenu=picks.map(x=>x.i);picks.forEach(({food,i},index)=>{const b=document.createElement('button');b.className='festival-choice'+(index===0?' selected':'');b.textContent=food.name+'　·　'+(index===0?'おすすめ':'祭りの一皿');b.onclick=()=>{b.classList.toggle('selected');if(b.classList.contains('selected')){if(!state.festivalMenu.includes(i))state.festivalMenu.push(i)}else state.festivalMenu=state.festivalMenu.filter(x=>x!==i);save()};box.append(b)});$('festival-dialog').showModal();
+  const box=$('festival-menu');box.replaceChildren();const picks=FOOD.map((food,i)=>({food,i})).filter(x=>state.menu[x.i]);state.festivalMenu=picks.slice(0,3).map(x=>x.i);picks.forEach(({food,i},index)=>{const b=document.createElement('button');b.className='festival-choice'+(index<3?' selected':'');b.textContent=food.name+'　·　'+(index<3?'おすすめ':'祭りの一皿');b.onclick=()=>{if(b.classList.contains('selected')){b.classList.remove('selected');state.festivalMenu=state.festivalMenu.filter(x=>x!==i)}else if(state.festivalMenu.length<3){b.classList.add('selected');state.festivalMenu.push(i)}else notify('三品まで選べるんやで');save()};box.append(b)});$('festival-dialog').showModal();
 }
-$('town-open').addEventListener('click',()=>{renderTown();$('town-dialog').showModal();});
-$('festival-start').addEventListener('click',()=>{state.festival=true;state.festivalReady=false;save();$('festival-dialog').close();notify('おひさん祭りの長い食卓ができたで。ありがとう！');sound('ending');renderUI();});
+let festivalSceneStep=0;
+const festivalSceneLines=['通りいっぱいに長い食卓をのばしたで。','八百屋さんも、猫のひなたも、ゆっくり歩いて席についた。','選んだ三品を、みんなで「いただきます」。','「ありがとう」があちこちから聞こえる。ソラもにっこり笑った。','ソラ「昔みたいに、みんなで食べたいな……その願い、かなったね」'];
+function openFestivalScene(){festivalSceneStep=0;put($('festival-scene-copy'),festivalSceneLines[0]);$('festival-scene').showModal();sound('ending');}
+$('festival-scene-next').addEventListener('click',()=>{festivalSceneStep++;if(festivalSceneStep>=festivalSceneLines.length){state.book.push([new Date().toISOString().slice(0,10),'おひさん祭りの記念写真 · '+state.orders+'食 · '+state.townShops.length+'軒 · '+state.thanks+'ありがとう']);save();$('festival-scene').close();notify('写真館に、みんなの記念写真を残したで');return;}put($('festival-scene-copy'),festivalSceneLines[festivalSceneStep]);});
+$('town-open').addEventListener('click',()=>{if(state.festival){openFestivalScene();return;}renderTown();$('town-dialog').showModal();});
+$('festival-start').addEventListener('click',()=>{state.festival=true;state.festivalReady=false;save();$('festival-dialog').close();notify('おひさん祭りの長い食卓を、今から囲もか');sound('ending');openFestivalScene();renderUI();});
 nationalButton.addEventListener('click',()=>{
   const area=REGIONS[state.journey.regions];
   if(area&&powerLevel()>=8&&state.orders>=area.meals){

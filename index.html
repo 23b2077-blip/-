@@ -10,7 +10,7 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon.svg">
 <script>
-  const APP_VERSION = '0.12.0';
+  const APP_VERSION = '0.13.0';
   const sheet = document.createElement('link');
   sheet.rel = 'stylesheet';
   sheet.href = './style.css?v=' + APP_VERSION;
@@ -124,6 +124,7 @@
 <dialog id="prologue" aria-labelledby="prologue-title"><div class="prologue-scene"><div class="prologue-sky"></div><div class="prologue-shutter"></div><span class="prologue-light"></span></div><h2 id="prologue-title">ひるまちの灯り</h2><p id="prologue-line"></p><button id="prologue-next" class="control primary">続きを見る</button><button id="prologue-skip" class="soft">飛ばす</button></dialog>
 <dialog id="town-dialog" aria-labelledby="town-title"><header><h2 id="town-title">商店街の灯り</h2><form method="dialog"><button class="icon-button" aria-label="閉じる" data-icon="close"></button></form></header><p id="town-intro">店の人の話を聞いて、一軒ずつ灯りを戻そか。</p><div id="town-list"></div></dialog>
 <dialog id="festival-dialog" aria-labelledby="festival-title"><div class="festival-art">☀︎　☀︎　☀︎</div><h2 id="festival-title">おひさん祭り</h2><p id="festival-copy"></p><div id="festival-menu"></div><button id="festival-start" class="control primary">長い食卓をひらく</button><form method="dialog"><button class="soft">また後で</button></form></dialog>
+<dialog id="festival-scene" aria-labelledby="festival-scene-title"><div class="festival-table" id="festival-table"><span></span><span></span><span></span></div><h2 id="festival-scene-title">おひさん祭りの長い食卓</h2><p id="festival-scene-copy"></p><button id="festival-scene-next" class="control primary">次の場面へ</button><form method="dialog"><button class="soft">閉じる</button></form></dialog>
 <dialog id="collection" aria-labelledby="collection-title">
   <header><h2 id="collection-title">まかない福引</h2><form method="dialog"><button class="icon-button" data-icon="close" aria-label="閉じる"></button></form></header>
   <nav id="album-tabs" aria-label="福引と手持ち">

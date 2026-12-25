@@ -7,6 +7,7 @@ window.threeActive=false;
 let renderer,scene,camera,root,townGroup,light,fill,clock;
 const townIds=['greengrocer','fishmonger','flower','bath','wagashi','photo','book','lantern'];
 let ready=false,raf=0,dragging=false,lastX=0,lastY=0,pinchStart=0,scale=1,offsetX=0,offsetY=0,lastTap=0,lastFrame=0,frameTotal=0,frameCount=0,autoFallback=false,qualityReduced=false;
+const townOpenAt=new Map();
 const pointers=new Map();
 const actors=[];
 const actorMap=new Map();
@@ -44,6 +45,13 @@ function buildTown(){
     const facadeMat=mats.cream.clone(), roofMat=mats.red.clone(), lampMat=mats.cream.clone();
     addBox(g,2.2,.22,2,mats.woodDark,0,.1,0);addBox(g,1.8,1.4,.18,facadeMat,0,.85,-.8);addBox(g,2,.18,.2,roofMat,0,1.65,-.84);
     const lamp=shadow(sphere(.18,lampMat));lamp.position.set(0,1.25,-1);g.add(lamp);g.userData.index=i;g.userData.facadeMat=facadeMat;g.userData.roofMat=roofMat;g.userData.lampMat=lampMat;townGroup.add(g);
+    if(i===0||i===1){for(let n=0;n<3;n++){const produce=shadow(sphere(.18,i===0?mats.green:mats.indigo));produce.position.set(-.55+n*.55,.35,-.98);g.add(produce);}}
+    if(i===2){for(let n=0;n<3;n++){const stem=shadow(cyl(.035,.5,mats.green));stem.position.set(-.5+n*.5,.48,-.98);g.add(stem);const bloom=shadow(sphere(.14,mats.red));bloom.position.set(-.5+n*.5,.76,-.98);g.add(bloom);}}
+    if(i===3){const chimney=shadow(cyl(.18,1,mats.woodDark));chimney.position.set(.55,1.9,-.25);g.add(chimney);}
+    if(i===4){const sweets=shadow(cyl(.28,.12,mats.red));sweets.position.set(0,.38,-1);g.add(sweets);}
+    if(i===5){const frame=shadow(box(.7,.55,.08,mats.woodDark));frame.position.set(0,.8,-.98);g.add(frame);}
+    if(i===6){for(let n=0;n<3;n++)addBox(g,.55,.12,.38,mats.woodDark,-.5+n*.5,.35,-1);}
+    if(i===7){const lantern=shadow(sphere(.22,mats.red));lantern.position.set(0,.85,-1);g.add(lantern);}
   }
 }
 function createActor(name,role,index,customer=false){
@@ -123,7 +131,7 @@ function tick(){
   if(autoFallback){fallback3d();raf=requestAnimationFrame(tick);return}
   window.threeActive=true;
   canvas.hidden=false;fallback.hidden=true;
-  if(townGroup){townGroup.visible=view.tab==='city';root.visible=view.tab!=='city';townGroup.children.forEach((g,i)=>{if(!g.userData||g.userData.index===undefined)return;const open=!!view.state?.townShops?.includes?.(townIds[g.userData.index]);g.userData.facadeMat.color.setHex(open?0xffe0a0:0x6e5a50);g.userData.roofMat.color.setHex(open?0xbf4834:0x4a3b34);g.userData.lampMat.color.setHex(open?0xffe7aa:0x55483f)})}
+  if(townGroup){townGroup.visible=view.tab==='city';root.visible=view.tab!=='city';townGroup.children.forEach((g,i)=>{if(!g.userData||g.userData.index===undefined)return;const open=!!view.state?.townShops?.includes?.(townIds[g.userData.index]);if(open&&!townOpenAt.has(g.userData.index))townOpenAt.set(g.userData.index,performance.now());const born=townOpenAt.get(g.userData.index)||0;const reveal=open?Math.min(1,(performance.now()-born)/650):1;g.scale.y=reveal;g.userData.facadeMat.color.setHex(open?0xffe0a0:0x6e5a50);g.userData.roofMat.color.setHex(open?0xbf4834:0x4a3b34);g.userData.lampMat.color.setHex(open?0xffe7aa:0x55483f)})}
   if((view.state?.elapsed||0)-actorSyncAt>.2){actorSyncAt=view.state?.elapsed||0;syncActors(view);}
   const dusk=view.light==='dusk',night=view.light==='night';scene.background=new THREE.Color(night?palette.night:dusk?0xc7835f:0xd8b978);light.color.setHex(night?0xffc887:dusk?0xffaa72:0xffe0ae);light.intensity=night?1.5:dusk?2:2.6;fill.intensity=night?.7:1.25;
   const t=clock.getElapsedTime(),store=view.state?.stores?.[view.state.selected||0];actors.forEach((a,i)=>{const phase=a.userData.phase||0;const dest=actorDestination(a,store);const dx=dest.x-a.userData.x,dz=dest.z-a.userData.z;const dist=Math.hypot(dx,dz);const moving=dist>.035;if(moving){const step=Math.min(dist,.035*(qualityReduced?.75:1));a.userData.x+=dx/dist*step;a.userData.z+=dz/dist*step;a.rotation.y=Math.atan2(dx,dz);}a.position.x=a.userData.x;a.position.z=a.userData.z;a.position.y=.15+Math.sin(t*2.2+phase)*(moving?.055:.025);const swing=moving?Math.sin(t*8+phase):Math.sin(t*2+phase)*.12;for(const part of a.children.slice(3,5))part.rotation.z=swing*(i%2?.42:-.42);for(const part of a.children.slice(5,7))part.rotation.z=swing*(i%2?.25:-.25);const blink=Math.sin(t*.7+phase)>.985;a.children[9].scale.y=blink?.12:1;a.children[10].scale.y=blink?.12:1;});
