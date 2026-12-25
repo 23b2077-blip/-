@@ -424,7 +424,7 @@ function newStore(id) {
     queue:[],tasks:[],arrival:.7,delivery:0,serial:0};
 }
 function fresh(stars=0) {
-  return {v:1,paws:0,streetVolume:CAMPAIGN.defaultVolume,book:[],ambience:false,haptic:true,light:false,collection:newCollection(),volume:CAMPAIGN.defaultVolume,upgrades:{},ticketMilestone:0,thanks:0,townShops:[],prologueSeen:false,festival:false,festivalMenu:[],journey:{claimed:0,done:[],regions:0,tutorial:0,ending:false,featureSeen:0,deferUntil:0,eventAt:0,goalOpen:false,rewards:[]},money:stars*TUNING.starCapital,total:0,lifetime:0,orders:0,stars,rounds:0,menu:FOOD.map((_,i)=>i===0),
+  return {v:1,paws:0,streetVolume:CAMPAIGN.defaultVolume,book:[],ambience:false,haptic:true,light:false,collection:newCollection(),volume:CAMPAIGN.defaultVolume,upgrades:{},ticketMilestone:0,thanks:0,townShops:[],prologueSeen:false,festival:false,festivalReady:false,festivalMenu:[],journey:{claimed:0,done:[],regions:0,tutorial:0,ending:false,featureSeen:0,deferUntil:0,eventAt:0,goalOpen:false,rewards:[]},money:stars*TUNING.starCapital,total:0,lifetime:0,orders:0,stars,rounds:0,menu:FOOD.map((_,i)=>i===0),
     mastery:FOOD.map(()=>0),medals:[],stores:[newStore(0)],elapsed:0,stamp:Date.now(),pending:{money:0,time:0,orders:0,dish:0},
     recent:[],peak:0,mute:false,quiet:matchMedia('(prefers-reduced-motion: reduce)').matches,selected:0};
 }
@@ -444,6 +444,7 @@ function normalize(raw) {
   out.townShops=Array.isArray(raw.townShops)?raw.townShops.filter(id=>TOWN_SHOPS.some(s=>s.id===id)):[ ];
   out.prologueSeen=raw.prologueSeen===true;
   out.festival=raw.festival===true;
+  out.festivalReady=raw.festivalReady===true;
   out.festivalMenu=Array.isArray(raw.festivalMenu)?raw.festivalMenu.filter(i=>Number.isInteger(i)&&i>=0&&i<FOOD.length).slice(0,3):[];
   if(!raw.townShops&&out.orders)out.thanks=Math.max(out.thanks,Math.floor(out.orders*.35));
   out.upgrades=raw.upgrades&&typeof raw.upgrades==='object'?Object.fromEntries(UPGRADES.map(u=>[u.id,whole(raw.upgrades[u.id],1e9)])):{};
@@ -2470,12 +2471,16 @@ function renderTown(){
   $('town-open').textContent=open===TOWN_SHOPS.length?'おひさん祭りの準備を見る':'商店街の店を訪ねる';
 }
 function maybeFestival(){
-  if(state.festival||powerLevel()<CHAPTERS.length||state.townShops.length<TOWN_SHOPS.length||$('festival-dialog').open)return;
+  if(state.festival||powerLevel()<CHAPTERS.length||state.townShops.length<TOWN_SHOPS.length)return;
+  if(!state.festivalReady){state.festivalReady=true;save();renderGoalTab();}
+}
+function openFestival(){
+  if(!state.festivalReady||state.festival||powerLevel()<CHAPTERS.length||state.townShops.length<TOWN_SHOPS.length||$('festival-dialog').open)return;
   put($('festival-copy'),'八軒の灯りがそろったで。これまでの料理から三品選んで、町じゅうの人と長い食卓を囲もか。');
   const box=$('festival-menu');box.replaceChildren();const picks=FOOD.map((food,i)=>({food,i})).filter(x=>state.menu[x.i]).slice(0,3);state.festivalMenu=picks.map(x=>x.i);picks.forEach(({food,i},index)=>{const b=document.createElement('button');b.className='festival-choice'+(index===0?' selected':'');b.textContent=food.name+'　·　'+(index===0?'おすすめ':'祭りの一皿');b.onclick=()=>{b.classList.toggle('selected');if(b.classList.contains('selected')){if(!state.festivalMenu.includes(i))state.festivalMenu.push(i)}else state.festivalMenu=state.festivalMenu.filter(x=>x!==i);save()};box.append(b)});$('festival-dialog').showModal();
 }
 $('town-open').addEventListener('click',()=>{renderTown();$('town-dialog').showModal();});
-$('festival-start').addEventListener('click',()=>{state.festival=true;save();$('festival-dialog').close();notify('おひさん祭りの長い食卓ができたで。ありがとう！');sound('ending');renderUI();});
+$('festival-start').addEventListener('click',()=>{state.festival=true;state.festivalReady=false;save();$('festival-dialog').close();notify('おひさん祭りの長い食卓ができたで。ありがとう！');sound('ending');renderUI();});
 nationalButton.addEventListener('click',()=>{
   const area=REGIONS[state.journey.regions];
   if(area&&powerLevel()>=8&&state.orders>=area.meals){
@@ -2732,13 +2737,14 @@ function renderGoalTab(){
   const rewards=state.journey.rewards||[], chapterReward=rewards.find(r=>r.kind==='chapter');
   const goal=activeGoal(), chapter=currentChapter();
   const count=rewards.length;
-  $('goal-tab-count').hidden=!count;
-  put($('goal-tab-count'),count);
-  $('goal-tab').classList.toggle('ready',!!count);
+  const festivalReady=state.festivalReady===true;
+  $('goal-tab-count').hidden=!count&&!festivalReady;
+  put($('goal-tab-count'),festivalReady?'祭':count);
+  $('goal-tab').classList.toggle('ready',!!count||festivalReady);
   $('goal-tab').setAttribute('aria-expanded',String(state.journey.goalOpen===true));
   $('goal-drawer').hidden=state.journey.goalOpen!==true;
   if(state.journey.goalOpen!==true)return;
-  put($('goal-drawer-title'),'おひさん祭りまで あと'+(TOWN_SHOPS.length-state.townShops.length)+'軒　·　'+(chapterReward?'章のお礼が届いてるよ':count?'お礼が届いてるよ':'いまのお願い'));
+  put($('goal-drawer-title'),'おひさん祭りまで あと'+(TOWN_SHOPS.length-state.townShops.length)+'軒　·　'+(festivalReady?'献立を選べるよ':chapterReward?'章のお礼が届いてるよ':count?'お礼が届いてるよ':'いまのお願い'));
   put($('goal-drawer-name'),chapterReward?`「${chapter?.title||'章'}」をよう頑張ったね`:(goal?requestText(goal):'次のお願いを考え中やよ'));
   const progress=goal?Math.min(metric(goal[2]),goal[3]):chapterReward?1:0, target=goal?.[3]||1;
   $('goal-drawer-progress').value=progress/target;
@@ -2748,6 +2754,7 @@ function renderGoalTab(){
   put($('goal-reward'),chapterReward?'章のお礼と新しい力を開く':'コインのお礼を受け取る');
 }
 $('goal-tab').addEventListener('click',()=>{
+  if(state.festivalReady){openFestival();return;}
   state.journey.goalOpen=!state.journey.goalOpen;save();renderGoalTab();
 });
 $('goal-drawer-close').addEventListener('click',()=>{$('goal-tab').click();});
@@ -3370,7 +3377,7 @@ $('prestige-confirm').addEventListener('click',()=>{
   const reward=starReward();if(!reward) return;
   const old=state;
   state=fresh(Math.min(1e9,old.stars+reward));
-  for(const key of ['rounds','lifetime','orders','medals','peak','mute','quiet','haptic','light','volume','journey','collection','book','ambience','paws','streetVolume','thanks','townShops','prologueSeen','festival','ticketMilestone','upgrades']) state[key]=old[key];
+  for(const key of ['rounds','lifetime','orders','medals','peak','mute','quiet','haptic','light','volume','journey','collection','book','ambience','paws','streetVolume','thanks','townShops','prologueSeen','festival','festivalReady','ticketMilestone','upgrades']) state[key]=old[key];
   clearLottery();state.rounds++;if(powerLevel()>=7) state.stores[0].manager=true;
   displayed=state.money;clearGuide();visual.clear();births.clear();coins=[];particles=[];
   $('prestige-dialog').close();showTab('shop');
