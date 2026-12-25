@@ -747,7 +747,7 @@ function finishTask(store,task) {
   if(task.role===0){
     t.stage='ready';if(!simSilent)finishedAt.set(t,performance.now());t.price=salePrice(store,t.dish);
     if(!simSilent && store===selected()) sound('done');
-    if(task.owner&&featureLevel()<=1) startTask(store,1,0,true);
+    if(task.owner&&!roleCapacity(store,1)) startTask(store,1,0,true);
   }
   if(task.role===1){
     t.stage='eat';t.time=TUNING.eat/(factor('eat')*(1+store.grade*.085));
@@ -755,7 +755,7 @@ function finishTask(store,task) {
       const [x,y]=seatPosition(store,t.seat);
       floatCoin(x,y,t.price);sound('serve');dishSound(t.dish,true);
     }
-    if(task.owner&&featureLevel()<=1) startTask(store,2,0,true);
+    if(task.owner&&!roleCapacity(store,2)) startTask(store,2,0,true);
   }
   if(task.role===2) payGuest(store,t);
   if(task.owner&&!simSilent) save();
@@ -797,7 +797,7 @@ function stepStore(store,dt) {
     if(t.stage==='leave') store.queue.splice(i,1);
     else {
       t.stage=t.stage==='enter'?'order':'bill';
-      if(t.stage==='bill'&&featureLevel()<=1&&!store.tasks.some(job=>job.owner))startTask(store,2,0,true);
+      if(t.stage==='bill'&&!roleCapacity(store,2)&&!store.tasks.some(job=>job.owner))startTask(store,2,0,true);
     }
   }
   for(let i=store.tasks.length-1;i>=0;i--) {
@@ -815,8 +815,9 @@ function stepStore(store,dt) {
       team.turn=(slot+1)%count;
     }
   }
-  if(featureLevel()<=1 && lowStock(store)!==undefined && !store.tasks.some(job=>job.owner)){
-    startTask(store,3,0,true,lowStock(store));
+  const missing=lowStock(store);
+  if(missing!==undefined && !roleCapacity(store,3) && !store.tasks.some(job=>job.owner) && !store.tasks.some(job=>job.role===3)){
+    startTask(store,3,0,true,missing);
   }
 }
 function stepGame(dt) {
@@ -2990,6 +2991,8 @@ const quickSupply=action(supplyUI.node,()=>{
   const s=selected(), ingredient=lowStock(s)??FOOD[s.menu].ingredient;
   supply(ingredient);
 });
+const refillNow=$('refill-now');
+refillNow.addEventListener('click',()=>quickSupply.node.querySelector('button')?.click());
 const shopsUI=createRow($('shop-lines'),'営業の様子');
 const recordUI=medals.map(([name,desc],i)=>{
   const row=createRow($('achievements'),name);
@@ -3085,6 +3088,9 @@ function renderUI() {
     buttonState(quickSupply,'仕入れる',!owner&&store.stock[refill]<capacity(store));
     put(shopsUI.detail,'評判 '+rep(store)+' / 99 · '+store.queue.filter(t=>t.stage!=='leave').length+' 組が来店中 · '+format(store.served)+' 食販売');
     put(shopsUI.name,store.manager?'店長が自動運営中':'営業の様子');
+    const needsRefill=lowStock(store)!==undefined&&!store.delivery&&!store.tasks.some(t=>t.role===3)&&!roleCapacity(store,3);
+    refillNow.hidden=!needsRefill;
+    refillNow.onclick=()=>{const ingredient=lowStock(store)??menu.ingredient;supply(ingredient);};
   }
   if(tab==='staff'){
     renderTeamGuide(store);

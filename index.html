@@ -10,7 +10,7 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon.svg">
 <script>
-  const APP_VERSION = '0.9.0';
+  const APP_VERSION = '0.9.1';
   const sheet = document.createElement('link');
   sheet.rel = 'stylesheet';
   sheet.href = './style.css?v=' + APP_VERSION;
@@ -93,6 +93,7 @@
     <div class="map-caption"><span id="map-caption">屋台</span><span id="map-detail">おにぎり</span></div>
     <div id="map-flash"></div>
     <div id="power-boost" role="status" hidden><small></small><strong></strong></div>
+    <button id="refill-now" type="button" class="control secondary" hidden>仕入れる</button>
   </section>
   <button id="goal-tab" type="button" aria-expanded="false" aria-controls="goal-drawer"><span id="goal-tab-mark">目標</span><b id="goal-tab-count" hidden>0</b></button>
   <aside id="goal-drawer" hidden aria-label="目標とお礼">

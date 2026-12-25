@@ -580,6 +580,7 @@ body[data-light=night] #version{color:var(--ink)}
 #three-map{display:none;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 #three-map:not([hidden]){display:block}
 #three-map:active{cursor:grabbing}
+#refill-now{position:absolute;z-index:4;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));min-height:48px;padding:8px 13px;background:#fff1c9ed;color:var(--ai);border:2px solid var(--kaki);box-shadow:3px 4px #482e2738}
 .map-card.three-ready #map{display:none}
 .map-card.three-ready #three-map{display:block}
 body.light .map-card.three-ready #map{display:block}
