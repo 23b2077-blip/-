@@ -577,6 +577,13 @@ body[data-light=night] .app{border-inline:4px solid var(--ai)}
 body[data-light=night] .tabs{background-color:#103440}
 body[data-light=night] .masthead{border-color:var(--ai)}
 body[data-light=night] #version{color:var(--ink)}
+#three-map{display:none;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#three-map:not([hidden]){display:block}
+#three-map:active{cursor:grabbing}
+.map-card.three-ready #map{display:none}
+.map-card.three-ready #three-map{display:block}
+body.light .map-card.three-ready #map{display:block}
+body.light .map-card.three-ready #three-map{display:none}
 .tabs button:first-child{--cloth:#ab3c27}
 .tabs button:nth-child(2){--cloth:var(--ai)}
 .section-head>svg{width:clamp(41px,14vw,70px);height:auto;color:var(--ai);margin-right:auto;rotate:-2deg}

@@ -472,6 +472,7 @@ function normalize(raw) {
 }
 let started=false,hasSave=false;
 let state=fresh(), storageOK=true;
+window.__hirumachiView=()=>({state,started,tab,light:typeof dayPart==='function'?dayPart():'day'});
 try{const saved=localStorage.getItem(KEY);if(saved){state=normalize(JSON.parse(saved));hasSave=true;}}catch{storageOK=false;}
 let tab='shop', visual=new Map(), currentRate=0, toastTimer, audio, running=0, wall=state.stamp, last=performance.now(), accumulator=0, uiAt=-Infinity, savedAt=last, displayed=state.money;
 let dirty=true, screenFlash=0, zoomBurst=0, particles=[], coins=[], slow=0, simSilent=false, offlineTally=null, births=new Map();
@@ -1800,7 +1801,7 @@ function resizeMap(){
   const r=canvas.getBoundingClientRect(),dpr=state.light?1:Math.min(devicePixelRatio||1,TUNING.maxDpr);
   canvas.width=Math.max(1,Math.round(r.width*dpr));canvas.height=Math.max(1,Math.round(r.height*dpr));
 }
-function resetMap(){canvas.style.touchAction='pan-y';camera.x=0;camera.y=0;camera.scale=1;}
+function resetMap(){canvas.style.touchAction='pan-y';camera.x=0;camera.y=0;camera.scale=1;window.threeReset?.();}
 function mapPoint(event){
   const rect=canvas.getBoundingClientRect();
   return [(event.clientX-rect.left)*W/rect.width,(event.clientY-rect.top)*H/rect.height];
@@ -3308,7 +3309,7 @@ function loop(now) {
   displayed+=(state.money-displayed)*Math.min(1,dt*14);
   if(Math.abs(state.money-displayed)<.75) displayed=state.money;
   put($('money'),format(displayed));drawPower(now);
-  if(mapInView && (tab==='shop'||tab==='city')) renderMap(now,Math.max(0,dt));
+  if(mapInView && (tab==='shop'||tab==='city') && !window.threeActive) renderMap(now,Math.max(0,dt));
   else if(coins.length||particles.length||screenFlash){coins=[];particles=[];screenFlash=zoomBurst=0;}
   running=requestAnimationFrame(loop);
 }

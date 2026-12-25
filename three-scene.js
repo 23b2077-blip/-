@@ -1,0 +1,100 @@
+/* ひるまち食堂 v0.9.0 — 小さな粘土の店先。Three.js は vendor/ に同梱しています。 */
+import * as THREE from './vendor/three.module.js';
+
+const canvas=document.querySelector('#three-map');
+const fallback=document.querySelector('#map');
+window.threeActive=false;
+let renderer,scene,camera,root,light,fill,clock;
+let ready=false,raf=0,dragging=false,lastX=0,lastY=0,pinchStart=0,scale=1,offsetX=0,offsetY=0,lastTap=0,lastFrame=0,frameTotal=0,frameCount=0,autoFallback=false;
+const pointers=new Map();
+const actors=[];
+const palette={ground:0xe8c993,wood:0x9a5d3b,woodDark:0x653b2d,cream:0xffe9b4,red:0xb94e38,indigo:0x28515b,green:0x68824e,skin:0xf1b899,ink:0x3c2c27,night:0x203f4a};
+const mat=(color,rough=.9)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:0});
+const mats={ground:mat(palette.ground),wood:mat(palette.wood),woodDark:mat(palette.woodDark),cream:mat(palette.cream),red:mat(palette.red),indigo:mat(palette.indigo),green:mat(palette.green),skin:mat(palette.skin),ink:mat(palette.ink),white:mat(0xfff6d7)};
+function box(w,h,d,m){return new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m)}
+function cyl(r,h,m,segments=12){return new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,segments),m)}
+function sphere(r,m){return new THREE.Mesh(new THREE.SphereGeometry(r,14,10),m)}
+function roundedPart(r,h,m){const g=new THREE.Group();const body=cyl(r,h-2*r,m);const a=sphere(r,m),b=sphere(r,m);a.position.y=(h/2-r);b.position.y=-(h/2-r);g.add(body,a,b);return g}
+function shadow(mesh,receive=false){mesh.castShadow=true;mesh.receiveShadow=receive;return mesh}
+function addBox(parent,w,h,d,m,x,y,z){const o=shadow(box(w,h,d,m));o.position.set(x,y,z);parent.add(o);return o}
+function buildShop(){
+  root=new THREE.Group();scene.add(root);
+  const ground=addBox(root,13,.25,15,mats.ground,0,-.2,0);ground.receiveShadow=true;
+  addBox(root,9,.22,6,mats.woodDark,0,.02,0);
+  addBox(root,6,.8,1.5,mats.wood,0,.6,-.65);
+  addBox(root,6,.18,1.7,mats.cream,0,1.05,-.65);
+  addBox(root,6,.28,.18,mats.red,0,1.25,-1.52);
+  for(const x of [-2.4,-1.2,0,1.2,2.4])addBox(root,.48,.22,.2,mats.cream,x,1.27,-1.64);
+  addBox(root,7,.18,.18,mats.woodDark,0,2.45,-.2);
+  addBox(root,7,.14,.18,mats.woodDark,0,2.28,.15);
+  addBox(root,7,.12,.18,mats.red,0,2.62,.15);
+  addBox(root,.16,2.4,.16,mats.woodDark,-3.55,1.2,.1);addBox(root,.16,2.4,.16,mats.woodDark,3.55,1.2,.1);
+  for(const x of [-3.1,3.1]){const lamp=shadow(sphere(.32,mats.red));lamp.position.set(x,1.75,-1.15);root.add(lamp)}
+  for(const x of [-2.3,0,2.3]){const pot=shadow(cyl(.28,.45,mats.woodDark));pot.position.set(x,.36,1.6);root.add(pot);const tree=shadow(sphere(.65,mats.green));tree.position.set(x,.95,1.6);root.add(tree)}
+  for(let i=0;i<4;i++){const t=shadow(cyl(.45,.12,mats.cream));t.position.set(-2+i*1.35,.25,1);root.add(t)}
+}
+function createActor(name,role,index,customer=false){
+  const g=new THREE.Group();g.userData={name,role,customer,index};
+  const body=shadow(roundedPart(.27,.72,customer?mats.cream:[mats.red,mats.indigo,mats.green,mats.wood][role]||mats.red));body.position.y=.78;g.add(body);
+  const head=shadow(sphere(.38,mats.skin));head.position.y=1.38;g.add(head);
+  const hair=shadow(sphere(.4,customer?mats.ink:[mats.ink,mats.woodDark,mats.ink,mats.woodDark][role]||mats.ink));hair.scale.set(1,.45,1);hair.position.y=1.65;g.add(hair);
+  const left=shadow(roundedPart(.09,.48,mats.skin));left.position.set(-.36,.87,0);g.add(left);
+  const right=shadow(roundedPart(.09,.48,mats.skin));right.position.set(.36,.87,0);g.add(right);
+  for(const x of [-.14,.14]){const leg=shadow(roundedPart(.1,.48,mats.indigo));leg.position.set(x,.3,0);g.add(leg)}
+  if(!customer){const hat=shadow(cyl(.26,.14,role===0?mats.cream:role===1?mats.red:mats.indigo));hat.position.y=1.78;g.add(hat)}
+  if(role===0&&!customer){const bowl=shadow(cyl(.18,.07,mats.cream));bowl.rotation.x=Math.PI/2;bowl.position.set(0,.9,-.38);g.add(bowl)}
+  g.scale.setScalar(customer?1.08:1.28);
+  g.position.set((index%4-1.5)*1.25,.15,customer?1.2+(index%2)*.55:-1.35+(index%3)*.28);
+  root.add(g);actors.push(g);return g;
+}
+function rebuildActors(view){
+  actors.splice(0).forEach(a=>root.remove(a));
+  const store=view.state?.stores?.[view.state.selected||0];
+  const tasks=store?.tasks||[];let count=0;
+  const staff=store?.staff||[];
+  staff.forEach((entry,role)=>{for(let i=0;i<Math.min(entry.n||0,4);i++){createActor(['ムギ','ソラ','ハル','トラック','ナギ'][role]||'仲間',role,i,false);count++}});
+  if(!count)createActor('ハル',0,0,false);
+  const guestCount=Math.min(6,Math.max(2,(store?.queue?.length||0)+2));
+  for(let i=0;i<guestCount;i++)createActor('お客さん '+(i+1),4,i,true);
+  actors.forEach((a,i)=>a.userData.phase=(i*1.77)%6.28);
+}
+function showActor(a){
+  const box=document.querySelector('#actor-popover');if(!box)return;
+  box.querySelector('b').textContent=a.userData.name;
+  const role=a.userData.customer?'席でほっこり待ってるよ':['調理中やよ','できたてを運んでるよ','お会計でぺこり','仕入れに出てるよ'][a.userData.role]||'店先でひと休み';
+  box.querySelector('span').textContent=role;box.hidden=false;clearTimeout(showActor.timer);showActor.timer=setTimeout(()=>box.hidden=true,1800);
+}
+function init(){
+  try{renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:true,powerPreference:'low-power'});}catch{fallback3d();return}
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.15));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
+  scene=new THREE.Scene();camera=new THREE.OrthographicCamera(-6,6,8,-8,.1,100);camera.position.set(7,8,9);camera.lookAt(0,0,0);
+  clock=new THREE.Clock();light=new THREE.DirectionalLight(0xffe0ae,2.6);light.position.set(-5,9,5);light.castShadow=true;light.shadow.mapSize.set(512,512);scene.add(light);document.querySelector('.map-card')?.classList.add('three-ready');window.threeActive=true;
+  fill=new THREE.HemisphereLight(0xfff0c8,0x5c6c58,1.25);scene.add(fill);buildShop();ready=true;canvas.hidden=false;fallback.hidden=true;resize();
+  canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointermove',move);canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);canvas.addEventListener('dblclick',reset);
+  window.addEventListener('resize',resize);setTimeout(()=>tick(),300);
+}
+function fallback3d(){canvas.hidden=true;fallback.hidden=false;window.threeActive=false;document.querySelector('.map-card')?.classList.remove('three-ready');}
+function resize(){if(!renderer)return;const r=canvas.getBoundingClientRect();renderer.setSize(Math.max(1,r.width),Math.max(1,r.height),false);camera.left=-6*scale;camera.right=6*scale;camera.top=8*scale;camera.bottom=-8*scale;camera.updateProjectionMatrix()}
+function reset(){scale=1;offsetX=offsetY=0;camera.position.set(7,8,9);camera.lookAt(0,0,0);resize()}
+window.threeReset=reset;
+function down(e){pointers.set(e.pointerId,[e.clientX,e.clientY]);dragging=true;lastX=e.clientX;lastY=e.clientY;if(pointers.size===2)pinchStart=Math.hypot(...[...pointers.values()][0].map((v,i)=>v-[...pointers.values()][1][i]));if(e.pointerId!==undefined)canvas.setPointerCapture(e.pointerId)}
+function move(e){if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,[e.clientX,e.clientY]);if(pointers.size===2){const pts=[...pointers.values()],d=Math.hypot(pts[0][0]-pts[1][0],pts[0][1]-pts[1][1]);if(pinchStart){scale=THREE.MathUtils.clamp(scale*d/Math.max(1,pinchStart),.72,1.55);pinchStart=d;resize()}return}if(!dragging)return;offsetX+=(e.clientX-lastX)*.018*scale;offsetY-=(e.clientY-lastY)*.018*scale;lastX=e.clientX;lastY=e.clientY;root.position.x=offsetX;root.position.z=offsetY}
+function up(e){const tap=pointers.size===1&&Math.abs(e.clientX-lastX)<4&&Math.abs(e.clientY-lastY)<4;pointers.delete(e.pointerId);pinchStart=0;dragging=false;if(tap)pick(e)}
+function pick(e){const r=canvas.getBoundingClientRect(),mouse=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),ray=new THREE.Raycaster();ray.setFromCamera(mouse,camera);const hit=ray.intersectObjects(actors,true)[0];if(hit){let o=hit.object;while(o&&!o.userData.name)o=o.parent;if(o)showActor(o)}}
+function tick(){
+  if(!ready)return;const view=window.__hirumachiView?.();
+  if(!view||!view.started||document.hidden||view.state?.light){canvas.hidden=true;fallback.hidden=false;window.threeActive=false;raf=requestAnimationFrame(tick);return}
+  if(autoFallback){fallback3d();raf=requestAnimationFrame(tick);return}
+  window.threeActive=true;
+  canvas.hidden=false;fallback.hidden=true;
+  if(!root.children.length||actors.length===0)rebuildActors(view);
+  if(Math.floor((view.state?.elapsed||0)/5)!==tick.lastBuild){tick.lastBuild=Math.floor((view.state?.elapsed||0)/5);rebuildActors(view)}
+  const dusk=view.light==='dusk',night=view.light==='night';scene.background=new THREE.Color(night?palette.night:dusk?0xc7835f:0xd8b978);light.color.setHex(night?0xffc887:dusk?0xffaa72:0xffe0ae);light.intensity=night?1.5:dusk?2:2.6;fill.intensity=night?.7:1.25;
+  const t=clock.getElapsedTime();actors.forEach((a,i)=>{const phase=a.userData.phase||0;const bob=Math.sin(t*2.2+phase)*.035;a.position.y=.15+bob;a.rotation.y=Math.sin(t*.45+phase)*.08;const moving=(i%3)!==2;for(const part of a.children.slice(3,5)){part.rotation.z=moving?Math.sin(t*4+phase)*(i%2?.42:-.42):0}for(const part of a.children.slice(5,7)){part.rotation.z=moving?Math.sin(t*4+phase)*(i%2?.25:-.25):0}});
+  renderer.render(scene,camera);
+  const now=performance.now();if(lastFrame){frameTotal+=now-lastFrame;frameCount++;if(frameCount>=45){if(frameTotal/frameCount>30){autoFallback=true;fallback3d();}frameTotal=0;frameCount=0}}lastFrame=now;
+  if(autoFallback){raf=requestAnimationFrame(tick);return}
+  raf=requestAnimationFrame(tick)
+}
+function wait(){if(window.__hirumachiView){init()}else setTimeout(wait,80)}
+wait();

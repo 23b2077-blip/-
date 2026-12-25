@@ -10,7 +10,7 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon.svg">
 <script>
-  const APP_VERSION = '0.8.1';
+  const APP_VERSION = '0.9.0';
   const sheet = document.createElement('link');
   sheet.rel = 'stylesheet';
   sheet.href = './style.css?v=' + APP_VERSION;
@@ -20,6 +20,10 @@
     const game = document.createElement('script');
     game.src = './game.js?v=' + APP_VERSION;
     document.head.append(game);
+    const scene = document.createElement('script');
+    scene.type = 'module';
+    scene.src = './three-scene.js?v=' + APP_VERSION;
+    document.head.append(scene);
   });
 </script>
 </head>
@@ -83,7 +87,7 @@
     <div class="power"><span class="micro">強さ · 予想売上</span><strong id="power-rate"></strong></div>
   </section>
   <section class="map-card" aria-label="お店の様子">
-    <canvas id="map" aria-label="見下ろしマップ。指で移動、ピンチで拡大できます"></canvas>
+    <canvas id="map" aria-label="見下ろしマップ。指で移動、ピンチで拡大できます"></canvas><canvas id="three-map" aria-hidden="true"></canvas>
     <div class="map-label"><i></i><span id="map-name">はじまり横丁</span></div><span id="clock">お昼</span>
     <button id="map-reset" class="icon-button" aria-label="地図の表示位置を戻す" data-icon="focus"></button>
     <div class="map-caption"><span id="map-caption">屋台</span><span id="map-detail">おにぎり</span></div>
