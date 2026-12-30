@@ -13,11 +13,11 @@ const actors=[];
 const actorMap=new Map();
 let actorSyncAt=-1;
 const palette={ground:0xe8c993,wood:0x9a5d3b,woodDark:0x653b2d,cream:0xffe9b4,red:0xb94e38,indigo:0x28515b,green:0x68824e,skin:0xf1b899,ink:0x3c2c27,night:0x203f4a};
-const mat=(color,rough=.9)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:0});
+const mat=(color,rough=.9)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:0,flatShading:true});
 const mats={ground:mat(palette.ground),wood:mat(palette.wood),woodDark:mat(palette.woodDark),cream:mat(palette.cream),red:mat(palette.red),indigo:mat(palette.indigo),green:mat(palette.green),skin:mat(palette.skin),ink:mat(palette.ink),white:mat(0xfff6d7)};
 function box(w,h,d,m){return new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m)}
-function cyl(r,h,m,segments=12){return new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,segments),m)}
-function sphere(r,m){return new THREE.Mesh(new THREE.SphereGeometry(r,14,10),m)}
+function cyl(r,h,m,segments=8){return new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,segments),m)}
+function sphere(r,m){return new THREE.Mesh(new THREE.IcosahedronGeometry(r,1),m)}
 function roundedPart(r,h,m){const g=new THREE.Group();const body=cyl(r,h-2*r,m);const a=sphere(r,m),b=sphere(r,m);a.position.y=(h/2-r);b.position.y=-(h/2-r);g.add(body,a,b);return g}
 function shadow(mesh,receive=false){mesh.castShadow=true;mesh.receiveShadow=receive;return mesh}
 function addBox(parent,w,h,d,m,x,y,z){const o=shadow(box(w,h,d,m));o.position.set(x,y,z);parent.add(o);return o}
@@ -28,6 +28,7 @@ function buildShop(){
   addBox(root,6,.8,1.5,mats.wood,0,.6,-.65);
   addBox(root,6,.18,1.7,mats.cream,0,1.05,-.65);
   addBox(root,6,.28,.18,mats.red,0,1.25,-1.52);
+  const roof=shadow(new THREE.Mesh(new THREE.ConeGeometry(3.4,.55,4),mats.red),false);roof.rotation.y=Math.PI/4;roof.scale.set(1,.8,.55);roof.position.set(0,2.18,.25);root.add(roof);
   for(const x of [-2.4,-1.2,0,1.2,2.4])addBox(root,.48,.22,.2,mats.cream,x,1.27,-1.64);
   addBox(root,7,.18,.18,mats.woodDark,0,2.45,-.2);
   addBox(root,7,.14,.18,mats.woodDark,0,2.28,.15);
@@ -36,6 +37,7 @@ function buildShop(){
   for(const x of [-3.1,3.1]){const lamp=shadow(sphere(.32,mats.red));lamp.position.set(x,1.75,-1.15);root.add(lamp)}
   for(const x of [-2.3,0,2.3]){const pot=shadow(cyl(.28,.45,mats.woodDark));pot.position.set(x,.36,1.6);root.add(pot);const tree=shadow(sphere(.65,mats.green));tree.position.set(x,.95,1.6);root.add(tree)}
   for(let i=0;i<4;i++){const t=shadow(cyl(.45,.12,mats.cream));t.position.set(-2+i*1.35,.25,1);root.add(t)}
+  const sign=addBox(root,2.4,.72,.12,mats.cream,0,2.1,-1.6);sign.rotation.z=-.02;
 }
 function buildTown(){
   townGroup=new THREE.Group();townGroup.visible=false;scene.add(townGroup);
