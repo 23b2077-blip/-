@@ -27,10 +27,10 @@ jobs:
           persist-credentials: false
       - name: Configure Pages
         uses: actions/configure-pages@v5
-      - name: Stage restaurant game
+      - name: Stage restaurant and garden games
         run: |
           mkdir -p "${RUNNER_TEMP}/pages"
-          git archive HEAD .nojekyll index.html style.css game.js manifest.json icon.svg README.md |
+          git archive HEAD .nojekyll index.html style.css game.js manifest.json icon.svg README.md garden |
             tar -x -C "${RUNNER_TEMP}/pages"
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
